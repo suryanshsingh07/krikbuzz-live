@@ -1,0 +1,57 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import compression from 'compression';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { config } from './config.js';
+import { errorHandler, notFoundApiHandler } from './middleware/error.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+
+export function createApp(): express.Express {
+  const app = express();
+
+  if (config.TRUST_PROXY) {
+    app.set('trust proxy', 1);
+  }
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+    })
+  );
+  app.use(compression());
+  app.use(
+    cors({
+      origin: config.NODE_ENV === 'production' ? config.CORS_ORIGIN.split(',').map((s) => s.trim()) : true,
+      credentials: false,
+    })
+  );
+  app.use(express.json({ limit: '100kb' }));
+
+  // Required health contract
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
+  app.use('/api/auth', authRouter);
+
+  // Unknown API routes always return JSON 404
+  app.use('/api', notFoundApiHandler);
+
+  // Serve built Vite client in the same Node process
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const frontendDist = path.resolve(__dirname, '..', '..', 'frontend', 'dist');
+  const indexHtml = path.join(frontendDist, 'index.html');
+
+  if (fs.existsSync(indexHtml)) {
+    app.use(express.static(frontendDist));
+    app.get('*', (_req, res) => {
+      res.sendFile(indexHtml);
+    });
+  }
+
+  app.use(errorHandler);
+  return app;
+}

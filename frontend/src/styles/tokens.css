@@ -1,0 +1,46 @@
+/* Design tokens: stadium scoreboard meets printed scorebook */
+:root {
+  --bg: #f4f1ea;
+  --surface: #ece7dc;
+  --ink: #171a18;
+  --ink-muted: #4b524d;
+  --border: #c7c1b4;
+  --pitch: #0f4d3a;
+  --pitch-ink: #f4f1ea;
+  --wicket: #b3261e;
+  --boundary: #f2b705;
+  --boundary-ink: #171a18;
+
+  --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+
+  --radius: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #101311;
+    --surface: #181d1a;
+    --ink: #ece9e1;
+    --ink-muted: #a6aea8;
+    --border: #2e3631;
+    --pitch: #197154;
+    --pitch-ink: #f4f1ea;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #101311;
+  --surface: #181d1a;
+  --ink: #ece9e1;
+  --ink-muted: #a6aea8;
+  --border: #2e3631;
+  --pitch: #197154;
+  --pitch-ink: #f4f1ea;
+}
