@@ -53,6 +53,13 @@ export function errorHandler(
       res.status(400).json({ error: 'Invalid identifier format' });
       return;
     }
+    if (pgCode === 'ECONNREFUSED') {
+      res.status(503).json({
+        error: 'Database is unavailable. Start PostgreSQL or check DATABASE_URL in backend/.env.',
+        code: 'DB_UNAVAILABLE',
+      });
+      return;
+    }
   }
 
   console.error('Unhandled error:', err);

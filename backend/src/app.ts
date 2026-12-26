@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler, notFoundApiHandler } from './middleware/error.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { matchesRouter } from './modules/matches/matches.routes.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -36,6 +37,7 @@ export function createApp(): express.Express {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/matches', matchesRouter);
 
   // Unknown API routes always return JSON 404
   app.use('/api', notFoundApiHandler);

@@ -3,14 +3,22 @@ import { createApp } from './app.js';
 import { config } from './config.js';
 import { closeDb, hasDatabaseConfig, runMigrations } from './db/client.js';
 import { runSeed } from './db/seed.js';
+import { startScheduler, stopScheduler } from './engine/scheduler.js';
+import { startSimulator, stopSimulator } from './engine/simulator.js';
 
 async function bootstrap(): Promise<void> {
+  let dbReady = false;
   if (hasDatabaseConfig()) {
-    const applied = await runMigrations();
-    if (applied.length > 0) {
-      console.log(`[migrate] applied: ${applied.join(', ')}`);
+    try {
+      const applied = await runMigrations();
+      if (applied.length > 0) {
+        console.log(`[migrate] applied: ${applied.join(', ')}`);
+      }
+      await runSeed();
+      dbReady = true;
+    } catch (err) {
+      console.error('[boot] database unavailable; API will return 503 for DB routes until Postgres is reachable:', (err as Error).message);
     }
-    await runSeed();
   } else {
     console.warn('[boot] DATABASE_URL not set; starting API without database connection');
   }
@@ -20,6 +28,10 @@ async function bootstrap(): Promise<void> {
 
   server.listen(config.PORT, () => {
     console.log(`[server] Krikbuzz Live listening on http://localhost:${config.PORT}`);
+    if (dbReady) {
+      startScheduler();
+      startSimulator();
+    }
   });
 
   let shuttingDown = false;
@@ -27,6 +39,8 @@ async function bootstrap(): Promise<void> {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`[server] received ${signal}, shutting down gracefully...`);
+    stopScheduler();
+    stopSimulator();
     server.close(async () => {
       await closeDb();
       process.exit(0);

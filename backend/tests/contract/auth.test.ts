@@ -37,7 +37,9 @@ describe('Auth contract (validation and malformed payloads)', () => {
   });
 });
 
-const dbSuite = hasDatabaseConfig() ? describe : describe.skip;
+const runDbTests =
+  hasDatabaseConfig() && (process.env.RUN_DB_TESTS === '1' || Boolean(process.env.TEST_DATABASE_URL));
+const dbSuite = runDbTests ? describe : describe.skip;
 
 dbSuite('Auth contract (PostgreSQL integration)', () => {
   const app = createApp();
