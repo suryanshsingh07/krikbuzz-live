@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { ApiError, apiPost } from '../lib/api.ts';
 import { saveAuth, type AuthUser } from '../lib/auth.ts';
 
@@ -14,12 +15,11 @@ export function Login({ onAuth, onNavigate }: Props) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { showToast } = useToast();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError(null);
     try {
       const res = await apiPost<{ token: string; user: AuthUser }>('/api/auth/login', {
         email,
@@ -27,9 +27,10 @@ export function Login({ onAuth, onNavigate }: Props) {
       });
       saveAuth(res.token, res.user);
       onAuth(res.user);
+      showToast(`Welcome back, ${res.user.name}.`, 'success', 3000);
       onNavigate(res.user.role === 'admin' || res.user.role === 'superadmin' ? '/admin' : '/match/demo');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Login failed. Check your connection.');
+      showToast(err instanceof ApiError ? err.message : 'Login failed. Check your connection.', 'error');
     } finally {
       setBusy(false);
     }
@@ -43,12 +44,6 @@ export function Login({ onAuth, onNavigate }: Props) {
           <h1 className="auth-title">Log in</h1>
           <p className="auth-sub">Sign in to predict overs, climb the leaderboard, and join fan chat.</p>
         </div>
-
-        {error && (
-          <div className="auth-alert" role="alert">
-            {error}
-          </div>
-        )}
 
         <form className="auth-stack" onSubmit={(e) => void handleSubmit(e)}>
           <div className="input-group">

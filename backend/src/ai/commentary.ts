@@ -16,10 +16,15 @@ export function extractNumbers(text: string): string[] {
  */
 export function validateBallCommentary(line: string, ball: Pick<
   ScriptedDelivery,
-  'over' | 'ballInOver' | 'striker' | 'nonStriker' | 'bowler' | 'runsOffBat' | 'extrasRuns' | 'dismissedPlayer'
+  'over' | 'ballInOver' | 'striker' | 'nonStriker' | 'bowler' | 'runsOffBat' | 'extrasRuns' | 'dismissedPlayer' | 'wicketType'
 >): boolean {
   const cleaned = line.trim();
   if (cleaned.length < 8 || cleaned.length > 220) return false;
+
+  // Never say "out" or "wicket" on a non-wicket delivery.
+  if (!ball.wicketType && /\b(out|wicket|dismissed|departs|gone|bowled|caught|stumped|lbw)\b/i.test(cleaned)) {
+    return false;
+  }
 
   const allowedNumbers = new Set<string>([
     String(ball.over),

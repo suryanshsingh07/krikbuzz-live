@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../components/Button.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { ErrorState } from '../components/ErrorState.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { ApiError, apiDelete, apiGet, apiPatch, apiPost } from '../lib/api.ts';
 import type { AuthUser } from '../lib/auth.ts';
 import { formatLocalDateTime } from '../lib/time.ts';
@@ -47,7 +48,7 @@ export function Admin({ user, onNavigate }: Props) {
   const [matches, setMatches] = useState<MatchesResponse | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const { showToast } = useToast();
 
   // Create match form
   const [matchId, setMatchId] = useState('');
@@ -101,14 +102,14 @@ export function Admin({ user, onNavigate }: Props) {
   }
 
   async function runAction(label: string, fn: () => Promise<void>) {
-    setFeedback(null);
     setError(null);
     try {
       await fn();
-      setFeedback(label);
+      showToast(label, 'success', 3500);
       await loadAll();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Action failed.');
+      const msg = err instanceof ApiError ? err.message : 'Action failed.';
+      showToast(msg, 'error');
     }
   }
 
@@ -143,11 +144,6 @@ export function Admin({ user, onNavigate }: Props) {
       </div>
 
       {error && <ErrorState title="Admin error" message={error} onRetry={() => void loadAll()} />}
-      {feedback && (
-        <p className="locked-note" role="status">
-          {feedback}
-        </p>
-      )}
 
       <section aria-label="Live metrics">
         <h2 className="section-title">Live Metrics</h2>

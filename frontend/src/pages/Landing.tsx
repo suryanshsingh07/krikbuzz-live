@@ -1,110 +1,147 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../components/Button.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
-import { ErrorState } from '../components/ErrorState.tsx';
-import { ListSkeleton, ScoreboardSkeleton } from '../components/Skeleton.tsx';
+import { ListSkeleton } from '../components/Skeleton.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { ApiError, apiGet } from '../lib/api.ts';
-import { MatchSocketClient, type SocketStatus } from '../lib/socket.ts';
+import type { SocketStatus } from '../lib/socket.ts';
 import { formatCountdown, formatLocalDateTime } from '../lib/time.ts';
-import type { MatchDetailResponse, MatchesResponse, PublicMatch, Scoreboard } from '../lib/types.ts';
+import type { LiveFeedMatch, LiveFeedResponse, MatchesResponse } from '../lib/types.ts';
 
 interface Props {
   onNavigate: (path: string) => void;
   onSocketStatus: (status: SocketStatus) => void;
 }
 
-export function Landing({ onNavigate, onSocketStatus }: Props) {
-  const [matches, setMatches] = useState<MatchesResponse | null>(null);
-  const [demoBoard, setDemoBoard] = useState<Scoreboard | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [wakingUp, setWakingUp] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+function formatScoreLine(s: { inning: string; r: number; w: number; o: number }): string {
+  return `${s.r}/${s.w} (${s.o} ov)`;
+}
 
-  const loadData = useCallback(async () => {
-    const slowTimer = window.setTimeout(() => setWakingUp(true), 2500);
-    try {
-      const [listData, detailData] = await Promise.all([
-        apiGet<MatchesResponse>('/api/matches'),
-        apiGet<MatchDetailResponse>('/api/matches/demo'),
-      ]);
-      setMatches(listData);
-      setDemoBoard(detailData.scoreboard);
-      setError(null);
-      return detailData.scoreboard.lastSeq;
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Server is unreachable.');
-      return null;
-    } finally {
-      window.clearTimeout(slowTimer);
-      setWakingUp(false);
-      setLoading(false);
-    }
-  }, []);
+export function Landing({ onNavigate, onSocketStatus }: Props) {
+  const [feed, setFeed] = useState<LiveFeedResponse | null>(null);
+  const [serverMatches, setServerMatches] = useState<MatchesResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [wakingUp, setWakingUp] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const { showToast } = useToast();
+
+  const loadData = useCallback(
+    async (manual = false) => {
+      if (manual) setRefreshing(true);
+      const slowTimer = window.setTimeout(() => setWakingUp(true), 2500);
+      try {
+        const [feedData, listData] = await Promise.all([
+          apiGet<LiveFeedResponse>('/api/matches/live-feed'),
+          apiGet<MatchesResponse>('/api/matches').catch(() => null),
+        ]);
+        setFeed(feedData);
+        if (listData) setServerMatches(listData);
+        onSocketStatus(feedData.configured ? 'live' : 'offline');
+        if (manual) {
+          showToast('Match feed refreshed.', 'success', 2500);
+        }
+      } catch (err) {
+        onSocketStatus('offline');
+        const msg = err instanceof ApiError ? err.message : 'Unable to reach match service right now.';
+        showToast(msg, 'error');
+      } finally {
+        window.clearTimeout(slowTimer);
+        setWakingUp(false);
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [onSocketStatus, showToast]
+  );
 
   useEffect(() => {
-    let cancelled = false;
-    let client: MatchSocketClient | null = null;
-
-    void loadData().then((seq) => {
-      if (cancelled) return;
-      client = new MatchSocketClient({
-        matchId: 'demo',
-        initialSince: seq ?? 0,
-        onStatus: onSocketStatus,
-        onBall: () => {
-          void apiGet<MatchDetailResponse>('/api/matches/demo')
-            .then((d) => setDemoBoard(d.scoreboard))
-            .catch(() => undefined);
-        },
-      });
-      client.start();
-    });
-
+    void loadData(false);
+    const poll = window.setInterval(() => {
+      void loadData(false);
+    }, 60_000);
     const tick = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => {
-      cancelled = true;
-      client?.stop();
+      window.clearInterval(poll);
       window.clearInterval(tick);
     };
-  }, [loadData, onSocketStatus]);
+  }, [loadData]);
 
-  const emptySlots = demoBoard
-    ? Math.max(0, 6 - demoBoard.currentOverBalls.filter((b) => b.legal).length)
-    : 6;
-
-  function renderMatchGroup(title: string, items: PublicMatch[], showCountdown: boolean, accent?: 'live' | 'upcoming') {
+  function renderRealMatchCard(m: LiveFeedMatch) {
     return (
-      <div className="match-group">
+      <article key={m.id} className="real-match-card">
+        <div className="real-match-head">
+          <div className="real-match-badges">
+            {m.state === 'live' && (
+              <span className="status-tag-inline">
+                <span className="mini-dot live-dot" aria-hidden="true" />
+                LIVE
+              </span>
+            )}
+            {m.state === 'upcoming' && (
+              <span className="status-tag-inline upcoming-tag">UPCOMING</span>
+            )}
+            {m.state === 'completed' && (
+              <span className="status-tag-inline completed-tag">RESULT</span>
+            )}
+            {m.matchType && <span className="cycle-tag">{m.matchType}</span>}
+          </div>
+          {m.state === 'upcoming' && m.dateTimeGMT && (
+            <span className="real-countdown num">{formatCountdown(m.dateTimeGMT, nowMs)}</span>
+          )}
+        </div>
+
+        <h3 className="real-match-title">{m.name}</h3>
+
+        {m.score.length > 0 ? (
+          <div className="real-scores">
+            {m.score.map((s, idx) => (
+              <div key={`${m.id}-s-${idx}`} className="real-score-row">
+                <span className="real-score-inn">{s.inning}</span>
+                <span className="real-score-val num">{formatScoreLine(s)}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="real-match-status">
+            {m.state === 'upcoming'
+              ? m.dateTimeGMT
+                ? `Starts ${formatLocalDateTime(m.dateTimeGMT)}`
+                : 'Schedule time TBA'
+              : 'Scorecard pending.'}
+          </p>
+        )}
+
+        <p className="real-match-meta">
+          {m.status && <span>{m.status}</span>}
+          {m.venue && <span>{m.status ? ` · ${m.venue}` : m.venue}</span>}
+        </p>
+      </article>
+    );
+  }
+
+  function renderRealSection(
+    title: string,
+    items: LiveFeedMatch[],
+    emptyText: string
+  ) {
+    return (
+      <section className="match-group" aria-label={title}>
         <div className="group-header">
           <h2 className="section-title group-title">{title}</h2>
           <span className="group-count num">{items.length}</span>
         </div>
         {items.length === 0 ? (
-          <EmptyState message={`No ${title.toLowerCase()} matches scheduled.`} />
+          <EmptyState message={emptyText} />
         ) : (
-          items.map((m) => (
-            <div key={m.id} className="match-row">
-              <div className="match-row-info">
-                <div className="match-row-head">
-                  {accent === 'live' && <span className="mini-dot live-dot" aria-hidden="true" />}
-                  <span className="match-row-title">{m.title}</span>
-                </div>
-                <div className="match-row-meta">
-                  {formatLocalDateTime(m.startsAt)} · {m.oversLimit} overs
-                  {showCountdown ? ` · ${formatCountdown(m.startsAt, nowMs)}` : ''}
-                </div>
-              </div>
-              <Button size="sm" variant={accent === 'live' ? 'primary' : 'default'} onClick={() => onNavigate(`/match/${m.id}`)}>
-                {accent === 'live' ? 'Watch' : 'Open'}
-              </Button>
-            </div>
-          ))
+          <div className="real-grid">{items.map(renderRealMatchCard)}</div>
         )}
-      </div>
+      </section>
     );
   }
+
+  const demoMatch = serverMatches?.matches.find((m) => m.id === 'demo') ?? null;
 
   return (
     <main className="page landing-page">
@@ -112,101 +149,74 @@ export function Landing({ onNavigate, onSocketStatus }: Props) {
         <div className="banner info" role="status">
           <div>
             <strong>Server is waking up</strong>
-            <p>Connecting to the live scorebook — this only takes a few seconds.</p>
+            <p>Connecting to the live match service — this only takes a few seconds.</p>
           </div>
         </div>
       )}
 
-      {error && demoBoard && (
-        <ErrorState
-          title="Live updates paused"
-          message="We're having trouble refreshing the latest ball. Showing the last known score."
-          onRetry={() => void loadData()}
-        />
-      )}
+      <section className="landing-board" aria-label="Real-world cricket matches">
+        <div className="landing-board-top">
+          <div className="board-meta-left">
+            <span className="status-tag-inline">
+              <span className="mini-dot live-dot" aria-hidden="true" />
+              REAL-WORLD CRICKET
+            </span>
+            <span className="match-label">Live, Upcoming &amp; Completed Matches</span>
+          </div>
+          <Button
+            size="sm"
+            loading={refreshing}
+            onClick={() => void loadData(true)}
+            aria-label="Refresh matches"
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <RefreshCw size={14} aria-hidden="true" />
+              Refresh
+            </span>
+          </Button>
+        </div>
 
-      <section className="landing-board" aria-label="Featured live match">
-        {loading && !demoBoard ? (
-          <ScoreboardSkeleton />
-        ) : demoBoard ? (
+        {loading && !feed ? (
+          <ListSkeleton rows={4} />
+        ) : feed && !feed.configured ? (
+          <div className="landing-offline-board">
+            <h2 className="auth-title" style={{ fontSize: '1.75rem', marginBottom: 8 }}>
+              No real-world matches connected yet
+            </h2>
+            <p className="panel-note" style={{ marginBottom: 12 }}>
+              We don&apos;t display fake matches as real ones. Live, upcoming, and completed international/league
+              scores appear here automatically once a free CricketData API key (<code>CRICKET_API_KEY</code>) is set
+              on the server.
+            </p>
+            <p className="panel-note" style={{ marginBottom: 0 }}>
+              Refreshed: {formatLocalDateTime(feed.fetchedAt)}
+            </p>
+          </div>
+        ) : feed ? (
           <>
-            <div className="landing-board-top">
-              <div className="board-meta-left">
-                <span className="status-tag-inline">
-                  <span className="mini-dot live-dot" aria-hidden="true" />
-                  LIVE T20
-                </span>
-                <span className="match-label">{demoBoard.title}</span>
-              </div>
-              <span className="cycle-tag">
-                Innings {demoBoard.currentInnings} · Loop {demoBoard.cycle}
-              </span>
-            </div>
-
-            <div className="landing-score-grid">
-              <div>
-                <div className="batting-team-name">{demoBoard.battingTeam}</div>
-                <div className="score-row">
-                  <div className="score-big" aria-live="polite" aria-atomic="true">
-                    {demoBoard.runs}/{demoBoard.wickets}
-                  </div>
-                  <div className="score-side">
-                    <span className="score-overs">{demoBoard.overs} ov</span>
-                    <span className="score-rr">
-                      CRR {demoBoard.runRate.toFixed(2)}
-                      {demoBoard.requiredRate !== null ? ` · RRR ${demoBoard.requiredRate.toFixed(2)}` : ''}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="landing-cta-col">
-                <Button variant="primary" className="landing-cta" onClick={() => onNavigate('/match/demo')}>
-                  <span>Open live match</span>
-                  <ArrowRight size={18} aria-hidden="true" />
-                </Button>
-                <span className="cta-caption">No login needed to watch live.</span>
-              </div>
-            </div>
-
-            <div className="over-strip" aria-label={`Over ${demoBoard.currentOver} balls`}>
-              <span className="over-strip-label">Over {demoBoard.currentOver}</span>
-              <div className="over-balls">
-                {demoBoard.currentOverBalls.map((chip) => (
-                  <span key={chip.seq} className={`ball-stamp ${chip.kind}`}>
-                    {chip.label}
-                  </span>
-                ))}
-                {Array.from({ length: emptySlots }).map((_, idx) => (
-                  <span key={`empty-${idx}`} className="ball-stamp empty" aria-hidden="true" />
-                ))}
-              </div>
-            </div>
+            {feed.message && (
+              <p className="panel-note" style={{ marginBottom: 16 }}>
+                {feed.message}
+              </p>
+            )}
+            {renderRealSection(
+              'Live Now',
+              feed.live,
+              'No real-world cricket match is currently live right now.'
+            )}
+            {renderRealSection(
+              'Upcoming Matches',
+              feed.upcoming,
+              'No upcoming matches listed right now.'
+            )}
+            {renderRealSection(
+              'Previous Results',
+              feed.completed,
+              'No completed match results returned right now.'
+            )}
           </>
         ) : (
-          <div className="landing-offline-board">
-            <div className="landing-board-top">
-              <span className="status-tag-inline offline-tag">MATCH STANDBY</span>
-              <span className="match-label">Coastal Strikers vs Highland Rovers</span>
-            </div>
-            <div className="landing-score-grid">
-              <div>
-                <div className="score-big num">—/—</div>
-                <p className="panel-note" style={{ marginTop: 8, marginBottom: 0 }}>
-                  Live scorebook is temporarily unavailable. We&apos;ll resume automatically once connected.
-                </p>
-              </div>
-              <div className="landing-cta-col">
-                <div className="notfound-actions" style={{ marginTop: 0 }}>
-                  <Button onClick={() => void loadData()}>Retry</Button>
-                  <Button variant="primary" className="landing-cta" onClick={() => onNavigate('/match/demo')}>
-                    <span>Open live match</span>
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <EmptyState message="Unable to load live matches right now. Try Refresh." />
         )}
       </section>
 
@@ -228,16 +238,23 @@ export function Landing({ onNavigate, onSocketStatus }: Props) {
         </div>
       </section>
 
-      <section className="matches-block" aria-label="Match schedule">
-        {loading && !matches ? (
-          <ListSkeleton rows={4} />
-        ) : matches ? (
-          <div className="schedule-grid">
-            {renderMatchGroup('Live', matches.live, false, 'live')}
-            {renderMatchGroup('Upcoming', matches.upcoming, true, 'upcoming')}
-            {renderMatchGroup('Completed', matches.completed, false)}
+      <section className="matches-block" aria-label="Interactive ball-by-ball demo room">
+        <div className="demo-strip">
+          <div>
+            <span className="cycle-tag">INTERACTIVE PRACTICE ROOM · SIMULATED FEED</span>
+            <h2 className="match-row-title" style={{ margin: '4px 0 2px', fontSize: '1.15rem' }}>
+              {demoMatch ? demoMatch.title : 'Coastal Strikers vs Highland Rovers'}
+            </h2>
+            <p className="panel-note" style={{ margin: 0 }}>
+              Want to test ball-by-ball WebSocket updates, over predictions, fan chat, and Ask the Match?
+              Open the dedicated simulated T20 room (clearly separated from real-world scores).
+            </p>
           </div>
-        ) : null}
+          <Button variant="primary" className="landing-cta" onClick={() => onNavigate('/match/demo')}>
+            <span>Open demo room</span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Button>
+        </div>
       </section>
     </main>
   );

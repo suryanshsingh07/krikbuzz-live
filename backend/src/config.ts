@@ -46,6 +46,9 @@ const envSchema = z.object({
   GEMINI_MODEL: z.string().default('gemini-2.0-flash'),
   GROQ_API_KEY: z.string().default(''),
   GROQ_MODEL: z.string().default('openai/gpt-oss-20b'),
+
+  // Optional real-world live cricket API (https://cricketdata.org / CricAPI free key)
+  CRICKET_API_KEY: z.string().default(''),
 });
 
 // Normalize empty strings for optional email/password fields to undefined

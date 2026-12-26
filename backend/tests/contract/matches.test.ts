@@ -39,6 +39,15 @@ describe('Matches API contract (auth, roles, validation)', () => {
     const res = await request(app).get('/api/matches/demo/balls?since=-5');
     expect(res.status).toBe(400);
   });
+
+  it('GET /api/matches/live-feed returns honest configured/live/upcoming/completed shape', async () => {
+    const res = await request(app).get('/api/matches/live-feed');
+    expect(res.status).toBe(200);
+    expect(typeof res.body.configured).toBe('boolean');
+    expect(Array.isArray(res.body.live)).toBe(true);
+    expect(Array.isArray(res.body.upcoming)).toBe(true);
+    expect(Array.isArray(res.body.completed)).toBe(true);
+  });
 });
 
 const runDbTests =

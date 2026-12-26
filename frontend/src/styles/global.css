@@ -1317,3 +1317,248 @@ button {
 .footer-link:hover {
   opacity: 0.8;
 }
+
+/* Global top-right Toast notifications with shrinking countdown bar */
+.toast-viewport {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-left: 5px solid var(--ink);
+  overflow: hidden;
+  animation: toast-in 180ms ease-out;
+}
+
+.toast-error {
+  border-left-color: var(--wicket);
+}
+
+.toast-success {
+  border-left-color: var(--pitch);
+}
+
+.toast-info {
+  border-left-color: var(--boundary);
+}
+
+.toast-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 10px;
+}
+
+.toast-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.toast-error .toast-icon {
+  color: var(--wicket);
+}
+
+.toast-success .toast-icon {
+  color: var(--pitch);
+}
+
+.toast-msg {
+  flex: 1;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.toast-close {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  color: var(--ink-muted);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toast-close:hover {
+  color: var(--ink);
+}
+
+.toast-track {
+  height: 3px;
+  width: 100%;
+  background: var(--surface);
+}
+
+.toast-bar {
+  height: 100%;
+  width: 100%;
+  background: var(--ink);
+  transform-origin: left center;
+  animation-name: toast-shrink;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.toast-error .toast-bar {
+  background: var(--wicket);
+}
+
+.toast-success .toast-bar {
+  background: var(--pitch);
+}
+
+.toast-info .toast-bar {
+  background: var(--boundary);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toast-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Real-world cricket feed cards */
+.real-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .real-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+.real-match-card {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-top: 3px solid var(--ink);
+  padding: var(--space-4);
+}
+
+.real-match-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.real-match-badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status-tag-inline.upcoming-tag {
+  background: var(--boundary);
+  color: var(--boundary-ink);
+}
+
+.status-tag-inline.completed-tag {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.real-countdown {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--pitch);
+}
+
+.real-match-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0 0 var(--space-2);
+}
+
+.real-scores {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-2) 0;
+  margin: var(--space-2) 0;
+}
+
+.real-score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: 2px 0;
+  font-size: 0.92rem;
+}
+
+.real-score-inn {
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.real-score-val {
+  font-size: 1.15rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.real-match-status {
+  margin: var(--space-2) 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--pitch);
+}
+
+.real-match-meta {
+  margin: var(--space-2) 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.demo-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-left: 4px solid var(--pitch);
+  padding: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .demo-strip {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

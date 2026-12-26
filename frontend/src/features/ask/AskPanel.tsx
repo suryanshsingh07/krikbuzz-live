@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useToast } from '../../components/Toast.tsx';
 import { ApiError, apiPost } from '../../lib/api.ts';
 
 interface Props {
@@ -38,14 +39,13 @@ export function AskPanel({ matchId }: Props) {
   const [answer, setAnswer] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { showToast } = useToast();
   const voiceSupported = typeof window !== 'undefined' && getSpeechRecognitionCtor() !== null;
 
   async function submitQuestion(q: string) {
     const trimmed = q.trim();
     if (trimmed.length < 2) return;
     setBusy(true);
-    setError(null);
     setQuestion(trimmed);
     try {
       const res = await apiPost<{ answer: string }>(
@@ -54,7 +54,7 @@ export function AskPanel({ matchId }: Props) {
       );
       setAnswer(res.answer);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not answer right now.');
+      showToast(err instanceof ApiError ? err.message : 'Could not answer right now.', 'error');
     } finally {
       setBusy(false);
     }
@@ -63,7 +63,6 @@ export function AskPanel({ matchId }: Props) {
   function handleVoiceAsk() {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor || listening) return;
-    setError(null);
     const recognition = new Ctor();
     recognition.lang = 'en-IN';
     recognition.interimResults = false;
@@ -77,7 +76,7 @@ export function AskPanel({ matchId }: Props) {
       }
     };
     recognition.onerror = () => {
-      setError('Voice input failed. Type your question below.');
+      showToast('Voice input failed. Type your question instead.', 'error');
       setListening(false);
     };
     recognition.onend = () => {
@@ -139,11 +138,6 @@ export function AskPanel({ matchId }: Props) {
         </button>
       </form>
 
-      {error && (
-        <p className="msg-err" role="alert">
-          {error}
-        </p>
-      )}
       {answer && (
         <p className="locked-note" role="status" style={{ marginTop: '12px' }}>
           {answer}

@@ -61,7 +61,7 @@ All 9 phases are implemented in code:
 1. Create a **PostgreSQL** database on Render (or Neon/Supabase) and copy its connection string (`DATABASE_URL`). Optionally create a **Redis** instance (`REDIS_URL`) for multi-instance scaling.
 2. Create a new **Web Service** on Render connected to this repo:
    - **Root Directory**: `backend`
-   - **Build Command**: `npm install && npm run build`
+   - **Build Command**: `npm install --include=dev && npm run build`
    - **Start Command**: `npm start`
    - **Health Check Path**: `/api/health`
 3. Set these **Environment Variables** in Render:

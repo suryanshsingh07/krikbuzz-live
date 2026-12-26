@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useToast } from '../../components/Toast.tsx';
 import { ApiError, apiPost } from '../../lib/api.ts';
 import type { AuthUser } from '../../lib/auth.ts';
 
@@ -27,7 +28,7 @@ function formatClock(iso: string): string {
 export function ChatPanel({ matchId, messages, user, onRequestAuth }: Props) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const { showToast } = useToast();
   const listRef = useRef<HTMLOListElement | null>(null);
 
   useEffect(() => {
@@ -46,21 +47,20 @@ export function ChatPanel({ matchId, messages, user, onRequestAuth }: Props) {
     if (!trimmed) return;
 
     setSending(true);
-    setFeedback(null);
     try {
       await apiPost(`/api/matches/${encodeURIComponent(matchId)}/chat`, { text: trimmed });
       setText('');
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 422) {
-          setFeedback('Message blocked by moderation.');
+          showToast('Message blocked by moderation.', 'error');
         } else if (err.status === 429) {
-          setFeedback('Slow down — max 5 messages every 10 seconds.');
+          showToast('Slow down — max 5 messages every 10 seconds.', 'info');
         } else {
-          setFeedback(err.message);
+          showToast(err.message, 'error');
         }
       } else {
-        setFeedback('Could not send message. Try again.');
+        showToast('Could not send message. Try again.', 'error');
       }
     } finally {
       setSending(false);
@@ -103,12 +103,6 @@ export function ChatPanel({ matchId, messages, user, onRequestAuth }: Props) {
           {sending ? '...' : 'Send'}
         </button>
       </form>
-
-      {feedback && (
-        <p className="msg-err" role="alert">
-          {feedback}
-        </p>
-      )}
     </section>
   );
 }

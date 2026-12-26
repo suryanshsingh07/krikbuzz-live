@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useToast } from '../../components/Toast.tsx';
 import { ApiError, apiPost } from '../../lib/api.ts';
 import type { AuthUser } from '../../lib/auth.ts';
 import type { Scoreboard } from '../../lib/types.ts';
@@ -33,7 +34,7 @@ export function PredictionsPanel({
   onRequestAuth,
 }: Props) {
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const { showToast } = useToast();
 
   const targetInnings = scoreboard.predictableOver.innings;
   const targetOver = scoreboard.predictableOver.over;
@@ -48,21 +49,16 @@ export function PredictionsPanel({
       return;
     }
     setSubmitting(true);
-    setFeedback(null);
     try {
       await apiPost(`/api/matches/${encodeURIComponent(matchId)}/predictions`, {
         innings: targetInnings,
         over: targetOver,
         bucket,
       });
-      setFeedback({ kind: 'ok', text: `Locked ${bucket} for Innings ${targetInnings}, Over ${targetOver}.` });
+      showToast(`Locked ${bucket} for Innings ${targetInnings}, Over ${targetOver}.`, 'success', 3500);
       onPredicted();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setFeedback({ kind: 'err', text: err.message });
-      } else {
-        setFeedback({ kind: 'err', text: 'Could not save prediction. Try again.' });
-      }
+      showToast(err instanceof ApiError ? err.message : 'Could not save prediction. Try again.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -114,11 +110,6 @@ export function PredictionsPanel({
         </>
       )}
 
-      {feedback && (
-        <p className={feedback.kind === 'err' ? 'msg-err' : 'msg-ok'} role="status">
-          {feedback.text}
-        </p>
-      )}
     </section>
   );
 }

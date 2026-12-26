@@ -145,3 +145,29 @@ export interface MatchDetailResponse {
   match: PublicMatch;
   scoreboard: Scoreboard;
 }
+
+export interface LiveFeedMatch {
+  id: string;
+  name: string;
+  matchType: string;
+  status: string;
+  venue: string;
+  dateTimeGMT: string;
+  teams: string[];
+  score: Array<{
+    inning: string;
+    r: number;
+    w: number;
+    o: number;
+  }>;
+  state: 'live' | 'upcoming' | 'completed';
+}
+
+export interface LiveFeedResponse {
+  configured: boolean;
+  live: LiveFeedMatch[];
+  upcoming: LiveFeedMatch[];
+  completed: LiveFeedMatch[];
+  message: string | null;
+  fetchedAt: string;
+}

@@ -52,6 +52,8 @@ describe('AI grounding, validation, and Ask tests', () => {
     expect(validateBallCommentary('Rohan reaches 50 off Deepak with a boundary.', ball)).toBe(false);
     // Invented player name
     expect(validateBallCommentary('Kohli hits Deepak through cover for 4 runs.', ball)).toBe(false);
+    // Reject saying "out" or "wicket" on a non-wicket delivery
+    expect(validateBallCommentary('Rohan is out for a dot off Deepak.', ball)).toBe(false);
     // Template fallback is always non-empty and accurate
     const tpl = buildTemplateCommentary(ball);
     expect(tpl).toContain('Rohan');

@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { ApiError, apiPost } from '../lib/api.ts';
 import { saveAuth, type AuthUser } from '../lib/auth.ts';
 
@@ -15,12 +16,11 @@ export function Signup({ onAuth, onNavigate }: Props) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { showToast } = useToast();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError(null);
     try {
       const res = await apiPost<{ token: string; user: AuthUser }>('/api/auth/signup', {
         name,
@@ -29,9 +29,10 @@ export function Signup({ onAuth, onNavigate }: Props) {
       });
       saveAuth(res.token, res.user);
       onAuth(res.user);
+      showToast(`Account created. Welcome, ${res.user.name}!`, 'success', 3500);
       onNavigate('/match/demo');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Signup failed. Check your connection.');
+      showToast(err instanceof ApiError ? err.message : 'Signup failed. Check your connection.', 'error');
     } finally {
       setBusy(false);
     }
@@ -45,12 +46,6 @@ export function Signup({ onAuth, onNavigate }: Props) {
           <h1 className="auth-title">Create account</h1>
           <p className="auth-sub">Join in seconds to make over predictions and chat during live matches.</p>
         </div>
-
-        {error && (
-          <div className="auth-alert" role="alert">
-            {error}
-          </div>
-        )}
 
         <form className="auth-stack" onSubmit={(e) => void handleSubmit(e)}>
           <div className="input-group">
