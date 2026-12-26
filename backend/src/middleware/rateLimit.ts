@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { getRedisClient } from '../realtime/redis.js';
 import { AppError } from './error.js';
 
 export interface SlidingWindowOptions {
@@ -45,6 +46,50 @@ export class SlidingWindowLimiter {
   }
 }
 
+async function checkRedisSlidingWindow(
+  key: string,
+  windowMs: number,
+  maxRequests: number,
+  now: number
+): Promise<{ allowed: boolean; retryAfterSec: number; remaining: number } | null> {
+  const redis = getRedisClient();
+  if (!redis) return null;
+  try {
+    if (redis.status === 'wait') {
+      await redis.connect();
+    }
+    const rKey = `krikbuzz:rl:${key}`;
+    const cutoff = now - windowMs;
+    const member = `${now}-${Math.random().toString(36).slice(2, 8)}`;
+
+    const pipeline = redis.pipeline();
+    pipeline.zremrangebyscore(rKey, 0, cutoff);
+    pipeline.zcard(rKey);
+    const pre = await pipeline.exec();
+    const count = Number(pre?.[1]?.[1] ?? 0);
+
+    if (count >= maxRequests) {
+      const oldest = await redis.zrange(rKey, 0, 0, 'WITHSCORES');
+      const oldestTs = oldest[1] ? Number(oldest[1]) : now;
+      const retryAfterSec = Math.max(1, Math.ceil((oldestTs + windowMs - now) / 1000));
+      return { allowed: false, retryAfterSec, remaining: 0 };
+    }
+
+    const addPipe = redis.pipeline();
+    addPipe.zadd(rKey, now, member);
+    addPipe.pexpire(rKey, windowMs + 1000);
+    await addPipe.exec();
+
+    return {
+      allowed: true,
+      retryAfterSec: 0,
+      remaining: Math.max(0, maxRequests - count - 1),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function createRateLimit(opts: SlidingWindowOptions) {
   const limiter = new SlidingWindowLimiter(opts.windowMs, opts.maxRequests);
   const keyFn =
@@ -54,8 +99,13 @@ export function createRateLimit(opts: SlidingWindowOptions) {
       return userId ? `user:${userId}` : `ip:${req.ip ?? 'unknown'}`;
     });
 
-  return (req: Request, res: Response, next: NextFunction): void => {
-    const result = limiter.check(keyFn(req));
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const key = keyFn(req);
+    const now = Date.now();
+    const result =
+      (await checkRedisSlidingWindow(key, opts.windowMs, opts.maxRequests, now)) ??
+      limiter.check(key, now);
+
     res.setHeader('X-RateLimit-Remaining', String(result.remaining));
     if (!result.allowed) {
       res.setHeader('Retry-After', String(result.retryAfterSec));

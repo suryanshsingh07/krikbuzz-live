@@ -5,6 +5,25 @@ interface Props {
   matchId: string;
 }
 
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
+  const win = window as unknown as {
+    SpeechRecognition?: new () => SpeechRecognitionLike;
+    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
+
 const QUICK_QUESTIONS = [
   'Current score?',
   'Who is the top scorer?',
@@ -18,7 +37,9 @@ export function AskPanel({ matchId }: Props) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const voiceSupported = typeof window !== 'undefined' && getSpeechRecognitionCtor() !== null;
 
   async function submitQuestion(q: string) {
     const trimmed = q.trim();
@@ -37,6 +58,32 @@ export function AskPanel({ matchId }: Props) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleVoiceAsk() {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor || listening) return;
+    setError(null);
+    const recognition = new Ctor();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    setListening(true);
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim() ?? '';
+      if (transcript) {
+        void submitQuestion(transcript);
+      }
+    };
+    recognition.onerror = () => {
+      setError('Voice input failed. Type your question below.');
+      setListening(false);
+    };
+    recognition.onend = () => {
+      setListening(false);
+    };
+    recognition.start();
   }
 
   function handleForm(e: FormEvent) {
@@ -76,6 +123,17 @@ export function AskPanel({ matchId }: Props) {
           disabled={busy}
           aria-label="Ask a question about this match"
         />
+        {voiceSupported && (
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={handleVoiceAsk}
+            aria-label="Ask using voice"
+          >
+            {listening ? 'Listening...' : 'Voice'}
+          </button>
+        )}
         <button type="submit" className="btn btn-primary" disabled={busy || question.trim().length < 2}>
           {busy ? '...' : 'Ask'}
         </button>

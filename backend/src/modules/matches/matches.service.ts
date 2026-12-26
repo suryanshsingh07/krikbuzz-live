@@ -4,6 +4,13 @@ import { deriveScoreboard, type Scoreboard } from '../../engine/scoreboard.js';
 import { emitNextBall, mapBallRow } from '../../engine/simulator.js';
 import { AppError } from '../../middleware/error.js';
 
+// Short-TTL scoreboard cache per match+cycle; invalidated immediately when a ball is emitted.
+const scoreboardCache = new Map<string, { expiresAt: number; data: { match: PublicMatch; scoreboard: Scoreboard } }>();
+
+export function invalidateMatchCache(matchId: string): void {
+  scoreboardCache.delete(matchId);
+}
+
 interface MatchDbRow {
   id: string;
   title: string;
@@ -88,6 +95,11 @@ export async function getMatchWithScoreboard(matchId: string): Promise<{
   match: PublicMatch;
   scoreboard: Scoreboard;
 }> {
+  const cached = scoreboardCache.get(matchId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+
   const matchRes = await query<MatchDbRow>(
     `SELECT id, title, team_a, team_b, status, starts_at, overs_limit, current_cycle, is_demo
      FROM matches
@@ -117,7 +129,9 @@ export async function getMatchWithScoreboard(matchId: string): Promise<{
     oversLimit: match.oversLimit,
   });
 
-  return { match, scoreboard };
+  const payload = { match, scoreboard };
+  scoreboardCache.set(matchId, { expiresAt: Date.now() + 1500, data: payload });
+  return payload;
 }
 
 export async function getBallsSince(matchId: string, since: number): Promise<BallRecord[]> {

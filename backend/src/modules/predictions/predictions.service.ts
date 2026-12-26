@@ -1,6 +1,7 @@
 import { query, withTransaction } from '../../db/client.js';
 import type { BallRecord } from '../../engine/script.js';
 import { AppError } from '../../middleware/error.js';
+import { getRedisClient } from '../../realtime/redis.js';
 import { PREDICTION_BUCKETS, type CreatePredictionInput, type PredictionBucket } from './predictions.schema.js';
 
 export function bucketForRuns(runs: number): PredictionBucket {
@@ -189,6 +190,8 @@ export async function scoreCompletedOver(
 
     if (pendingRes.rows.length === 0) return 0;
 
+    const scoredUsers: Array<{ userId: string; points: number }> = [];
+
     for (const row of pendingRes.rows) {
       const outcome = scorePrediction(row.bucket, actualRuns);
 
@@ -211,6 +214,19 @@ export async function scoreCompletedOver(
            updated_at = now()`,
         [matchId, cycle, row.user_id, outcome.points, outcome.exact ? 1 : 0, outcome.adjacent ? 1 : 0]
       );
+      scoredUsers.push({ userId: row.user_id, points: outcome.points });
+    }
+
+    // Mirror increments into Redis sorted set for cross-instance leaderboard reads.
+    const redis = getRedisClient();
+    if (redis && scoredUsers.length > 0) {
+      const zKey = `krikbuzz:lb:${matchId}:${cycle}`;
+      const pipe = redis.pipeline();
+      for (const u of scoredUsers) {
+        pipe.zincrby(zKey, u.points, u.userId);
+      }
+      pipe.pexpire(zKey, 24 * 60 * 60 * 1000);
+      await pipe.exec().catch(() => undefined);
     }
 
     return pendingRes.rows.length;

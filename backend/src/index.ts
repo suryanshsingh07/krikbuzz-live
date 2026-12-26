@@ -3,20 +3,28 @@ import { createApp } from './app.js';
 import { config } from './config.js';
 import { closeDb, hasDatabaseConfig, runMigrations } from './db/client.js';
 import { runSeed } from './db/seed.js';
-import { startScheduler, stopScheduler } from './engine/scheduler.js';
-import { onBallEmitted, startSimulator, stopSimulator } from './engine/simulator.js';
+import { setSchedulerLockFn, startScheduler, stopScheduler } from './engine/scheduler.js';
+import { onBallEmitted, setSimulatorLockFn, startSimulator, stopSimulator } from './engine/simulator.js';
 import { attachCommentaryForBall } from './ai/commentary.js';
 import { generateInningsSummary } from './ai/summary.js';
 import { query } from './db/client.js';
 import { mapBallRow } from './engine/simulator.js';
+import { invalidateMatchCache } from './modules/matches/matches.service.js';
 import {
   maybeScoreAfterBall,
   scheduleLeaderboardBroadcast,
 } from './modules/predictions/predictions.service.js';
 import { attachRealtimeHub } from './realtime/hub.js';
-import { getPubSub } from './realtime/pubsub.js';
+import { getPubSub, setPubSubAdapter } from './realtime/pubsub.js';
+import { acquireRedisLock, closeRedisClient, hasRedisConfig, RedisPubSubAdapter } from './realtime/redis.js';
 
 async function bootstrap(): Promise<void> {
+  if (hasRedisConfig()) {
+    setPubSubAdapter(new RedisPubSubAdapter(config.REDIS_URL));
+    setSimulatorLockFn(acquireRedisLock);
+    setSchedulerLockFn(acquireRedisLock);
+    console.log('[redis] enabled pub/sub and distributed locks');
+  }
   let dbReady = false;
   if (hasDatabaseConfig()) {
     try {
@@ -39,6 +47,7 @@ async function bootstrap(): Promise<void> {
 
   // Wire simulator output into the pub/sub hub AFTER DB commit.
   const unsubscribeBall = onBallEmitted(async (ball, scoreboard, meta) => {
+    invalidateMatchCache(ball.matchId);
     await hub.publishBall(ball.matchId, ball);
 
     // Attach commentary asynchronously AFTER the ball broadcast (never blocks fan-out).
@@ -109,6 +118,7 @@ async function bootstrap(): Promise<void> {
     void hub.close().then(() => {
       server.close(async () => {
         await getPubSub().close();
+        await closeRedisClient();
         await closeDb();
         process.exit(0);
       });

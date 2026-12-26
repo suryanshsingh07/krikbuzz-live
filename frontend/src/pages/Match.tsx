@@ -133,8 +133,30 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [inningsSummary, setInningsSummary] = useState<{ innings: number; summaryText: string } | null>(null);
   const [stampKey, setStampKey] = useState(0);
+  const [wicketAlerts, setWicketAlerts] = useState<boolean>(
+    () => typeof window !== 'undefined' && localStorage.getItem('krikbuzz-wicket-alerts') === '1'
+  );
+  const [showingOfflineCache, setShowingOfflineCache] = useState(false);
 
   const refreshTimerRef = useRef<number | null>(null);
+  const wicketAlertsRef = useRef(wicketAlerts);
+  wicketAlertsRef.current = wicketAlerts;
+
+  const canNotify = typeof window !== 'undefined' && 'Notification' in window;
+
+  async function toggleWicketAlerts() {
+    if (!canNotify) return;
+    if (wicketAlerts) {
+      setWicketAlerts(false);
+      localStorage.setItem('krikbuzz-wicket-alerts', '0');
+      return;
+    }
+    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (perm === 'granted') {
+      setWicketAlerts(true);
+      localStorage.setItem('krikbuzz-wicket-alerts', '1');
+    }
+  }
 
   const loadPredictionsAndBoard = useCallback(async (id: string, signedIn: boolean) => {
     try {
@@ -161,6 +183,12 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
     try {
       const detail = await apiGet<MatchDetailResponse>(`/api/matches/${encodeURIComponent(id)}`);
       setScoreboard(detail.scoreboard);
+      try {
+        localStorage.setItem(`krikbuzz-sb:${id}`, JSON.stringify(detail.scoreboard));
+      } catch {
+        // Ignore storage quota errors.
+      }
+      setShowingOfflineCache(false);
       setErrorMsg(null);
       setNotFound(false);
       return detail.scoreboard.lastSeq;
@@ -184,6 +212,12 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
           apiGet<{ messages: ChatMessage[] }>(`/api/matches/${encodeURIComponent(id)}/chat`),
         ]);
         setScoreboard(detailData.scoreboard);
+        try {
+          localStorage.setItem(`krikbuzz-sb:${id}`, JSON.stringify(detailData.scoreboard));
+        } catch {
+          // Ignore storage quota errors.
+        }
+        setShowingOfflineCache(false);
         setRecentBalls([...ballsData.balls].slice(-12).reverse());
         setChatMessages(chatData.messages);
         setErrorMsg(null);
@@ -194,6 +228,16 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
         if (err instanceof ApiError && err.status === 404) {
           setNotFound(true);
         } else {
+          // Offline fallback: show the last cached scoreboard snapshot for this match.
+          try {
+            const cached = localStorage.getItem(`krikbuzz-sb:${id}`);
+            if (cached) {
+              setScoreboard(JSON.parse(cached) as Scoreboard);
+              setShowingOfflineCache(true);
+            }
+          } catch {
+            // Ignore corrupt cache.
+          }
           setErrorMsg(err instanceof ApiError ? err.message : 'Cannot reach the Krikbuzz server.');
         }
         return null;
@@ -229,6 +273,17 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
           });
           setStampKey((k) => k + 1);
           setErrorMsg(null);
+          setShowingOfflineCache(false);
+          if (
+            ball.wicketType &&
+            wicketAlertsRef.current &&
+            typeof Notification !== 'undefined' &&
+            Notification.permission === 'granted'
+          ) {
+            new Notification('Wicket!', {
+              body: `${ball.dismissedPlayer ?? ball.striker} out (${ball.wicketType}) off ${ball.bowler}`,
+            });
+          }
           scheduleScoreRefresh();
         },
         onEvent: (event) => {
@@ -314,7 +369,13 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
               <span className="match-label">{scoreboard.title}</span>
               <span className="cycle-tag">
                 Inn {scoreboard.currentInnings} · Loop {scoreboard.cycle} · Seq {scoreboard.lastSeq}
+                {showingOfflineCache ? ' · Offline copy' : ''}
               </span>
+              {canNotify && (
+                <Button size="sm" onClick={() => void toggleWicketAlerts()}>
+                  {wicketAlerts ? 'Wicket alerts: On' : 'Wicket alerts: Off'}
+                </Button>
+              )}
             </div>
 
             <div className="score-row">
