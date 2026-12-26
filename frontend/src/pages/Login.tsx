@@ -57,7 +57,7 @@ export function Login({ onAuth, onNavigate }: Props) {
         ? 'Eyes on the ball — enter your password.'
         : email && password
           ? 'Ready to go! Hit Log in!'
-          : 'Hey champ! Log in to predict & chat.';
+          : 'Hey champ! Log in to predict & chat !!';
   const mascotMood = busy || forgotBusy ? 'ready' : focusField !== 'idle' ? 'typing' : email && password ? 'ready' : 'idle';
 
   async function handleSubmit(e: FormEvent) {
@@ -121,8 +121,8 @@ export function Login({ onAuth, onNavigate }: Props) {
             <h1 className="auth-title">{forgotMode ? 'Forgot password' : 'Log in'}</h1>
             <p className="auth-sub">
               {forgotMode
-                ? 'Enter your registered email to receive a one-time reset link valid for 30 minutes.'
-                : 'Sign in to predict overs, climb the leaderboard and join fan chat.'}
+                ? 'Enter your registered email to receive a one-time reset link valid for 30 minutes'
+                : 'Sign in to predict overs, climb the leaderboard and join fan chat'}
             </p>
           </div>
 
@@ -240,22 +240,8 @@ export function Login({ onAuth, onNavigate }: Props) {
               </Button>
             </form>
           )}
-
-          <div className="auth-footer">
-            <span>New to Krikbuzz Live?</span>
-            <button type="button" className="link-btn" onClick={() => onNavigate('/signup')}>
-              Create an account
-            </button>
-          </div>
         </div>
       </div>
-
-      <p className="auth-note">
-        Just want the score?{' '}
-        <button type="button" className="link-btn" onClick={() => onNavigate('/match/demo')}>
-          Watch live without signing in
-        </button>
-      </p>
     </main>
   );
 }
