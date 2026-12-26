@@ -1,15 +1,18 @@
-const SHELL_CACHE = 'krikbuzz-shell-v2';
-const API_CACHE = 'krikbuzz-api-v2';
+const SHELL_CACHE = 'krikbuzz-shell-v3';
+const API_CACHE = 'krikbuzz-api-v3';
 
 self.addEventListener('install', (event) => {
+  // Never fail install if any optional static file is temporarily unreachable.
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(['/manifest.webmanifest']))
+    caches.open(SHELL_CACHE).then((cache) =>
+      cache.add('/manifest.webmanifest').catch(() => undefined)
+    )
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  // Wipe all old caches (including stale v1 HTML/asset entries) immediately.
+  // Delete all old caches (including stale v1/v2 HTML/JS entries) immediately.
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
@@ -29,7 +32,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache WebSocket upgrades or non-match API calls.
+  // Never intercept WebSocket upgrades or non-match API calls.
   if (url.pathname.startsWith('/ws')) return;
   if (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/matches')) return;
 
@@ -58,8 +61,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML navigations so browsers ALWAYS get the latest index.html
-  // matching the current hashed JS/CSS bundles after every deploy.
+  // Network-first for HTML navigations so browsers ALWAYS get fresh index.html.
   if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {
     event.respondWith(
       fetch(request, { cache: 'no-cache' })
@@ -75,34 +77,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Hashed static assets (/assets/*.js, *.css):
-  // NEVER fall back to index.html and NEVER cache an HTML response as JS/CSS.
-  if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(
-      fetch(request).then((res) => {
-        const ct = res.headers.get('content-type') || '';
-        if (res.ok && !ct.includes('text/html')) {
-          const copy = res.clone();
-          void caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
-        }
-        return res;
-      })
-    );
-    return;
-  }
-
-  // Other same-origin static files (manifest, icons, etc.).
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((res) => {
-        const ct = res.headers.get('content-type') || '';
-        if (res.ok && res.type === 'basic' && !ct.includes('text/html')) {
-          const copy = res.clone();
-          void caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
-        }
-        return res;
-      });
-    })
-  );
+  // Never cache or fall back to index.html for hashed JS/CSS bundles.
+  if (url.pathname.startsWith('/assets/')) return;
 });
