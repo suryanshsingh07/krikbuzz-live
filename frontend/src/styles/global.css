@@ -2490,3 +2490,328 @@ button {
   justify-content: space-between;
   gap: 8px;
 }
+
+/* Login dual-character squad (Cool Yellow Lynx + Sitting Captain) */
+.login-squad-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+}
+
+.login-lynx-side {
+  width: 92px;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+
+.mascot-pose-sitting {
+  width: 122px;
+}
+
+.mascot-pose-group {
+  width: 245px;
+}
+
+@media (min-width: 520px) {
+  .login-lynx-side {
+    width: 102px;
+  }
+  .mascot-pose-sitting {
+    width: 132px;
+  }
+  .mascot-pose-group {
+    width: 268px;
+  }
+}
+
+/* Strict single-viewport height polish for Login & Signup across all screens */
+.auth-shell {
+  min-height: calc(100vh - 108px);
+  padding: 6px 12px 10px;
+}
+
+.auth-card {
+  padding: 14px 18px;
+}
+
+.auth-card-head {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+}
+
+.auth-title {
+  font-size: 1.7rem;
+}
+
+.auth-sub {
+  font-size: 0.8rem;
+}
+
+.auth-stack {
+  gap: 8px;
+}
+
+.auth-input {
+  min-height: 36px;
+  font-size: 0.88rem;
+}
+
+.auth-submit {
+  min-height: 38px;
+  margin-top: 2px;
+}
+
+.auth-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  font-size: 0.8rem;
+}
+
+.auth-note {
+  margin-top: 6px;
+  font-size: 0.76rem;
+}
+
+/* Live Match Animated Mascot Reaction Stage */
+.reaction-stage {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-left: 4px solid var(--pitch);
+  padding: 10px 14px 6px;
+  margin-bottom: var(--space-4);
+  overflow: hidden;
+}
+
+.reaction-six,
+.reaction-four {
+  border-left-color: var(--boundary);
+}
+
+.reaction-wicket {
+  border-left-color: var(--wicket);
+}
+
+.reaction-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.reaction-caption {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.reaction-arena {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.arena-lynx {
+  width: 78px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  .arena-lynx {
+    width: 96px;
+  }
+}
+
+.lynx-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.arena-pitch {
+  flex: 1;
+  max-width: 320px;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+/* Lynx live mood animations */
+.lx-head-idle {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: m-head-idle 3s ease-in-out infinite;
+}
+
+.lx-head-hype {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: m-head-cheer 0.45s ease-in-out infinite alternate;
+}
+
+.lx-head-sad {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transform: translateY(4px) rotate(-6deg);
+}
+
+.lx-arm-cheer {
+  transform-box: fill-box;
+  transform-origin: 90% 50%;
+  animation: m-thumb-cheer 0.4s ease-in-out infinite alternate;
+}
+
+.lx-arm-cheer-r {
+  transform-box: fill-box;
+  transform-origin: 10% 50%;
+  animation: m-thumb-cheer 0.4s ease-in-out infinite alternate;
+}
+
+.lx-arm-umpire,
+.lx-arm-umpire-r {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: umpire-wave 0.45s ease-in-out infinite alternate;
+}
+
+.lx-arm-sad {
+  transform-box: fill-box;
+  transform-origin: center top;
+  transform: translateY(5px);
+}
+
+@keyframes umpire-wave {
+  from { transform: rotate(-18deg); }
+  to { transform: rotate(18deg); }
+}
+
+/* Batter & Bat Animations on live match events */
+.bat-pivot {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+}
+
+.bat-six {
+  animation: swing-six 650ms cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+}
+
+.bat-four {
+  animation: swing-four 550ms ease-out forwards;
+}
+
+.bat-run {
+  animation: swing-run 500ms ease-in-out 2;
+}
+
+.bat-wicket {
+  animation: bat-drop 500ms ease-out forwards;
+}
+
+.batter-run {
+  animation: batter-jog 420ms ease-in-out 3;
+}
+
+.batter-wicket {
+  animation: batter-sad 600ms ease-out forwards;
+}
+
+@keyframes swing-six {
+  0% { transform: rotate(35deg); }
+  35% { transform: rotate(-135deg); }
+  100% { transform: rotate(-115deg); }
+}
+
+@keyframes swing-four {
+  0% { transform: rotate(25deg); }
+  45% { transform: rotate(-75deg); }
+  100% { transform: rotate(-50deg); }
+}
+
+@keyframes swing-run {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-28deg); }
+}
+
+@keyframes bat-drop {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(52deg) translateY(8px); }
+}
+
+@keyframes batter-jog {
+  0%, 100% { transform: translate(96px, 20px); }
+  50% { transform: translate(112px, 14px); }
+}
+
+@keyframes batter-sad {
+  0% { transform: translate(96px, 20px); }
+  100% { transform: translate(96px, 26px); }
+}
+
+/* Ball trajectory animations */
+.live-ball {
+  opacity: 0;
+}
+
+.ball-six {
+  opacity: 1;
+  animation: launch-six 900ms cubic-bezier(0.15, 0.8, 0.35, 1) forwards;
+}
+
+.ball-four {
+  opacity: 1;
+  animation: launch-four 750ms ease-out forwards;
+}
+
+.ball-wicket {
+  opacity: 1;
+  animation: ball-hit-stumps 420ms ease-in forwards;
+}
+
+@keyframes launch-six {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  60% { transform: translate(65px, -58px) scale(0.75); opacity: 1; }
+  100% { transform: translate(98px, -78px) scale(0.4); opacity: 0; }
+}
+
+@keyframes launch-four {
+  0% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(92px, 22px); opacity: 0; }
+}
+
+@keyframes ball-hit-stumps {
+  0% { transform: translate(62px, -4px); opacity: 1; }
+  100% { transform: translate(-84px, 4px); opacity: 1; }
+}
+
+/* Stumps & bails shatter on WICKET */
+.stumps-hit .bail-l {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bail-fly-l 650ms ease-out forwards;
+}
+
+.stumps-hit .bail-r {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bail-fly-r 650ms ease-out forwards;
+}
+
+@keyframes bail-fly-l {
+  to { transform: translate(-22px, -24px) rotate(-140deg); }
+}
+
+@keyframes bail-fly-r {
+  to { transform: translate(20px, -28px) rotate(160deg); }
+}
+
+/* Impact stamp text */
+.impact-text {
+  animation: stamp-pop 320ms ease-out both;
+}
+
+.impact-six { fill: #d97706; }
+.impact-four { fill: #0f4d3a; }
+.impact-wicket { fill: #b3261e; }

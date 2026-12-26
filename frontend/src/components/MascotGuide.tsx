@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { LynxMascot } from './MatchReactions.tsx';
 
 interface Props {
   message: string;
@@ -112,202 +111,6 @@ function OpenEyes({
   );
 }
 
-function SittingMascot({ mood }: { mood: 'idle' | 'typing' | 'ready' | 'error' }) {
-  const eyeShiftY = mood === 'typing' ? 2.2 : 0;
-  return (
-    <svg
-      viewBox="0 0 260 222"
-      className={`mascot-svg mascot-pose-sitting mascot-state-${mood}`}
-      role="img"
-      aria-label="3D animated Krikbuzz boy sitting on the login card"
-    >
-      <SharedDefs />
-      <ellipse cx="140" cy="214" rx="88" ry="6.5" fill="#0F4D3A" opacity="0.32" />
-
-      <g transform="translate(88 12) rotate(-12)">
-        <g className="m-crown">
-          <path
-            d="M4 26 L8 8 L20 18 L28 2 L36 18 L48 8 L44 26 Z"
-            fill="none"
-            stroke="url(#kb-crown)"
-            strokeWidth="3.8"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        </g>
-      </g>
-
-      <g transform="translate(52 60)">
-        <g className="m-sparks" stroke="#6CEB00" strokeWidth="3.4" strokeLinecap="round">
-          <line x1="16" y1="8" x2="2" y2="0" />
-          <line x1="12" y1="24" x2="-2" y2="22" />
-        </g>
-      </g>
-
-      <g transform="translate(46 72) rotate(-15)">
-        <rect x="14" y="0" width="13" height="38" rx="4" fill="#1C222B" stroke="#090C10" strokeWidth="2.4" />
-        <line x1="14" y1="8" x2="27" y2="8" stroke="#475364" strokeWidth="1.8" />
-        <line x1="14" y1="16" x2="27" y2="16" stroke="#475364" strokeWidth="1.8" />
-        <line x1="14" y1="24" x2="27" y2="24" stroke="#475364" strokeWidth="1.8" />
-        <line x1="14" y1="32" x2="27" y2="32" stroke="#475364" strokeWidth="1.8" />
-        <path
-          d="M4 38 L37 38 L44 138 Q44 146 36 146 L5 146 Q-3 146 -3 138 Z"
-          fill="url(#kb-bat)"
-          stroke="#090C10"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <line x1="20.5" y1="38" x2="20.5" y2="145" stroke="#B88248" strokeWidth="1.8" opacity="0.65" />
-        <MiniKLogo x={7} y={76} scale={0.95} />
-      </g>
-
-      <g>
-        <path
-          d="M112 170 Q88 176 92 200 L144 206 L152 178 Z"
-          fill="url(#kb-pant)"
-          stroke="#06080B"
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-        <g transform="translate(120 189)">
-          <path d="M0 13 Q0 2 14 2 L30 4 Q38 6 38 15 L38 22 L4 22 Q0 22 0 13 Z" fill="url(#kb-shoe)" stroke="#090C10" strokeWidth="2.4" />
-          <path d="M1 18 L37 18" stroke="#1E242B" strokeWidth="3.2" />
-          <path d="M13 5 L18 11 M20 4 L25 10" stroke="#1E242B" strokeWidth="1.8" strokeLinecap="round" />
-        </g>
-
-        <path
-          d="M148 158 Q184 144 198 170 L204 198 L174 198 L166 174 L138 190 L132 168 Z"
-          fill="url(#kb-pant)"
-          stroke="#06080B"
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-        <rect x="176" y="191" width="21" height="10" rx="3" fill="url(#kb-skin)" stroke="#090C10" strokeWidth="2.2" />
-
-        <g transform="translate(172 195)">
-          <g className="m-shoe-swing">
-            <path d="M0 13 Q2 2 18 2 L38 6 Q50 9 49 18 L48 22 L4 22 Q0 22 0 13 Z" fill="url(#kb-shoe)" stroke="#090C10" strokeWidth="2.6" />
-            <path d="M2 18.5 L48 18.5" stroke="#1E242B" strokeWidth="3.4" />
-            <path d="M15 4 L21 10 M22 4 L28 10" stroke="#090C10" strokeWidth="1.9" strokeLinecap="round" />
-            <circle cx="15" cy="14" r="2.2" fill="#D91627" />
-            <path d="M9 11.5 L12.5 11.5 L11 16 L8.5 16 Z" fill="#090C10" />
-          </g>
-        </g>
-      </g>
-
-      <g className="m-torso">
-        <path
-          d="M108 118 Q138 109 168 120 L177 174 Q138 183 99 172 Z"
-          fill="url(#kb-hoodie)"
-          stroke="#06080B"
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-        <path d="M116 126 Q138 120 158 126" fill="none" stroke="#3E495A" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
-        <path d="M112 114 Q138 135 164 114 Q159 102 138 105 Q117 102 112 114 Z" fill="#232A35" stroke="#06080B" strokeWidth="2.6" />
-        <path d="M121 114 Q138 127 155 114" fill="none" stroke="#6CEB00" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M118 150 L156 150 L161 170 L113 170 Z" fill="#10141B" stroke="#06080B" strokeWidth="2.2" />
-        <path d="M132 124 L130 144" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M144 124 L146 144" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
-        <circle cx="130" cy="145" r="1.6" fill="#CBD5E1" />
-        <circle cx="146" cy="145" r="1.6" fill="#CBD5E1" />
-        <MiniKLogo x={125} y={132} scale={1.1} />
-      </g>
-
-      <g transform="translate(76 86)">
-        <g className="m-arm-thumb">
-          <path
-            d="M36 38 L6 46 L2 24 L22 22 L24 30 L38 28 Z"
-            fill="url(#kb-hoodie)"
-            stroke="#06080B"
-            strokeWidth="2.6"
-            strokeLinejoin="round"
-          />
-          <rect x="0" y="22" width="22" height="12" rx="4" fill="#11151B" stroke="#06080B" strokeWidth="2.2" />
-          <circle cx="8" cy="28" r="2.2" fill="#D91627" />
-          <path d="M12 25 L16 28 L12 31" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
-          <path
-            d="M2 22 L2 10 Q2 2 8 2 Q13 2 13 10 L13 14 L22 14 Q29 14 29 21 Q29 28 21 28 L4 28 Z"
-            fill="url(#kb-skin)"
-            stroke="#090C10"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-        </g>
-      </g>
-
-      <g>
-        <path
-          d="M164 122 Q188 128 195 149 L179 159 L166 138 Z"
-          fill="url(#kb-hoodie)"
-          stroke="#06080B"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M174 150 Q168 157 170 166 Q175 170 181 164 L189 156 Z"
-          fill="url(#kb-skin)"
-          stroke="#090C10"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-      </g>
-
-      <g transform="translate(0 0)">
-        <g className="m-head">
-          <rect x="131" y="96" width="16" height="16" rx="6" fill="#E3A374" stroke="#090C10" strokeWidth="2.4" />
-          <ellipse cx="106" cy="84" rx="8.5" ry="10.5" fill="url(#kb-skin)" stroke="#090C10" strokeWidth="2.5" />
-          <ellipse cx="170" cy="84" rx="7.5" ry="9.5" fill="url(#kb-skin)" stroke="#090C10" strokeWidth="2.5" />
-          <path
-            d="M108 66 Q106 106 138 109 Q170 106 168 68 Q166 43 138 43 Q110 43 108 66 Z"
-            fill="url(#kb-skin)"
-            stroke="#090C10"
-            strokeWidth="2.8"
-          />
-          <ellipse cx="121" cy="89" rx="9" ry="5" fill="url(#kb-cheek)" />
-          <ellipse cx="155" cy="89" rx="8.5" ry="5" fill="url(#kb-cheek)" />
-          <g transform="translate(113 86) rotate(-14)">
-            <rect x="0" y="0" width="14" height="2.6" rx="1" fill="#FF9933" />
-            <rect x="0" y="2.6" width="14" height="2.5" fill="#FFFFFF" />
-            <rect x="0" y="5.1" width="14" height="2.6" rx="1" fill="#138808" />
-          </g>
-          {/* Both eyes wide open & glossy */}
-          <OpenEyes leftX={125} rightX={151} y={74} eyeShiftY={eyeShiftY} rx={7.2} ry={8.8} />
-          <path
-            d={mood === 'error' ? 'M119 61 L133 65' : 'M119 63 Q126 58 134 62'}
-            fill="none"
-            stroke="#1E130E"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-          />
-          <path
-            d={mood === 'error' ? 'M158 61 L144 65' : 'M144 62 Q151 58 158 63'}
-            fill="none"
-            stroke="#1E130E"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-          />
-          <path d="M138 82 Q140 85 138 87" fill="none" stroke="#C58256" strokeWidth="1.8" strokeLinecap="round" />
-          {mood === 'error' ? (
-            <path d="M130 96 Q138 91 146 96" fill="none" stroke="#090C10" strokeWidth="2.5" strokeLinecap="round" />
-          ) : (
-            <path d="M126 90 Q138 100 150 89 Q142 90.5 126 90 Z" fill="#FFFFFF" stroke="#090C10" strokeWidth="2.2" strokeLinejoin="round" />
-          )}
-          <path
-            d="M103 72 Q92 55 107 41 Q103 28 120 31 Q129 17 145 25 Q161 17 169 33 Q184 34 177 50 Q187 60 172 72 L166 57 Q154 64 148 51 Q138 66 129 51 Q122 66 112 58 Z"
-            fill="url(#kb-hair)"
-            stroke="#090C10"
-            strokeWidth="2.6"
-            strokeLinejoin="round"
-          />
-          <path d="M118 35 Q132 24 146 33" fill="none" stroke="#7A523E" strokeWidth="2.6" strokeLinecap="round" opacity="0.85" />
-          <path d="M148 35 Q160 30 169 42" fill="none" stroke="#7A523E" strokeWidth="2.3" strokeLinecap="round" opacity="0.8" />
-        </g>
-      </g>
-    </svg>
-  );
-}
-
 /**
  * Signup Squad Group Photo: Captain in the center flanked by two cheerful cricket teammates!
  * All three have BOTH eyes open & bright, peeking right over the Signup card edge.
@@ -326,7 +129,7 @@ function SignupSquadGroup({ mood }: { mood: 'idle' | 'typing' | 'ready' | 'error
       {/* Shared group ground shadow right on top border of Signup card */}
       <ellipse cx="190" cy="151" rx="164" ry="6.5" fill="#0F4D3A" opacity="0.32" />
 
-      {/* LEFT TEAMMATE — Deep Pitch Green jersey + cap */}
+      {/* LEFT TEAMMATE Ã¢â‚¬â€ Deep Pitch Green jersey + cap */}
       <g transform="translate(36 22)">
         <g className="m-buddy-left">
           {/* Shoulders */}
@@ -354,20 +157,16 @@ function SignupSquadGroup({ mood }: { mood: 'idle' | 'typing' | 'ready' | 'error
         </g>
       </g>
 
-      {/* RIGHT TEAMMATE — Floodlight Yellow jersey + waving */}
+      {/* RIGHT TEAMMATE Ã¢â‚¬â€ Floodlight Yellow jersey + waving */}
       <g transform="translate(248 24)">
         <g className="m-buddy-right">
           {/* Shoulders */}
           <path d="M8 126 Q8 95 48 93 Q88 95 88 126 Z" fill="url(#kb-jersey-gold)" stroke="#06080B" strokeWidth="2.5" strokeLinejoin="round" />
           <path d="M36 95 L48 105 L60 95" fill="none" stroke="#0F4D3A" strokeWidth="2.4" strokeLinecap="round" />
           <text x="41" y="119" fill="#171A18" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize="14">18</text>
-          {/* Hands */}
+          {/* Both hands resting symmetrically on the card border */}
           <rect x="14" y="117" width="22" height="10" rx="5" fill="url(#kb-skin)" stroke="#090C10" strokeWidth="2" />
-          <g transform="translate(68 88)">
-            <g className="m-wave-hand">
-              <path d="M4 22 Q0 10 9 4 Q17 0 22 8 L25 18 Q25 25 15 25 L8 25 Z" fill="url(#kb-skin)" stroke="#090C10" strokeWidth="2.2" />
-            </g>
-          </g>
+          <rect x="60" y="117" width="22" height="10" rx="5" fill="url(#kb-skin)" stroke="#090C10" strokeWidth="2" />
           {/* Head */}
           <ellipse cx="22" cy="68" rx="6" ry="8" fill="url(#kb-skin)" stroke="#090C10" strokeWidth="2.2" />
           <ellipse cx="74" cy="68" rx="6" ry="8" fill="url(#kb-skin)" stroke="#090C10" strokeWidth="2.2" />
@@ -384,7 +183,7 @@ function SignupSquadGroup({ mood }: { mood: 'idle' | 'typing' | 'ready' | 'error
         </g>
       </g>
 
-      {/* CENTER CAPTAIN — Black Krikbuzz hoodie, bat, glossy ball, crown */}
+      {/* CENTER CAPTAIN Ã¢â‚¬â€ Black Krikbuzz hoodie, bat, glossy ball, crown */}
       <g transform="translate(115 2)">
         {/* Cricket bat angled behind shoulder */}
         <g transform="translate(116 34) rotate(22)">
@@ -519,16 +318,7 @@ export function MascotGuide({ message, mood = 'idle', pose = 'sitting' }: Props)
       </div>
       <div className="mascot-stage">
         <div className="mascot-3d" style={{ transform: transformStyle }}>
-          {pose === 'lying' ? (
-            <SignupSquadGroup mood={mood} />
-          ) : (
-            <div className="login-squad-row">
-              <div className="login-lynx-side">
-                <LynxMascot mood={mood === 'error' ? 'error' : mood === 'ready' ? 'ready' : 'idle'} cool />
-              </div>
-              <SittingMascot mood={mood} />
-            </div>
-          )}
+          <SignupSquadGroup mood={mood} />
         </div>
       </div>
     </div>
