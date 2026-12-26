@@ -39,11 +39,13 @@ const envSchema = z.object({
 
   DEMO_BALL_INTERVAL_MS: z.coerce.number().int().min(200).max(60000).default(2500),
 
-  LLM_PROVIDER: z.enum(['gemini', 'groq', 'none']).default('none'),
+  LLM_PROVIDER: z.enum(['gemini', 'groq', 'auto', 'none']).default('none'),
   LLM_MODEL: z.string().default(''),
   LLM_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(6000),
   GEMINI_API_KEY: z.string().default(''),
+  GEMINI_MODEL: z.string().default('gemini-2.0-flash'),
   GROQ_API_KEY: z.string().default(''),
+  GROQ_MODEL: z.string().default('openai/gpt-oss-20b'),
 });
 
 // Normalize empty strings for optional email/password fields to undefined

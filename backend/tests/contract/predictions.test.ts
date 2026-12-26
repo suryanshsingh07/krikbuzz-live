@@ -63,7 +63,7 @@ dbSuite('Predictions & leaderboard contract (PostgreSQL integration)', () => {
 
     await query(
       `INSERT INTO matches (id, title, team_a, team_b, status, starts_at, overs_limit, current_cycle, is_demo, seed)
-       VALUES ($1, 'Test A vs Test B', 'Test A', 'Test B', 'live', now(), 20, 1, false, 99)`,
+       VALUES ($1, 'Test A vs Test B', 'Test A', 'Test B', 'scheduled', now() + interval '1 day', 20, 1, false, 99)`,
       [matchId]
     );
   });

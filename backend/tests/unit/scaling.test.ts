@@ -124,11 +124,13 @@ redisSuite('Redis Pub/Sub & distributed lock integration', () => {
 
     const a = new RedisPubSubAdapter(config.REDIS_URL);
     const b = new RedisPubSubAdapter(config.REDIS_URL);
+    const ch = `krikbuzz:test:ch:${Date.now()}`;
     const got = new Promise<string>((resolve) => {
-      b.subscribe('krikbuzz:test:ch', (_ch, msg) => resolve(msg));
+      b.subscribe(ch, (_ch, msg) => resolve(msg));
     });
-    await new Promise((r) => setTimeout(r, 150));
-    await a.publish('krikbuzz:test:ch', 'ball-99');
+    // Wait for remote TLS Redis connection + SUBSCRIBE confirmation before publishing.
+    await new Promise((r) => setTimeout(r, 1500));
+    await a.publish(ch, 'ball-99');
     expect(await got).toBe('ball-99');
     await Promise.all([a.close(), b.close()]);
   });

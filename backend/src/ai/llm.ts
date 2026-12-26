@@ -22,13 +22,19 @@ export interface LlmResult {
 export function isLlmConfigured(): boolean {
   if (config.LLM_PROVIDER === 'gemini') return Boolean(config.GEMINI_API_KEY.trim());
   if (config.LLM_PROVIDER === 'groq') return Boolean(config.GROQ_API_KEY.trim());
+  if (config.LLM_PROVIDER === 'auto') {
+    return Boolean(config.GROQ_API_KEY.trim() || config.GEMINI_API_KEY.trim());
+  }
   return false;
 }
 
-export function activeModelName(): string {
-  if (config.LLM_MODEL.trim()) return config.LLM_MODEL.trim();
-  if (config.LLM_PROVIDER === 'gemini') return 'gemini-2.0-flash';
-  if (config.LLM_PROVIDER === 'groq') return 'openai/gpt-oss-20b';
+export function activeModelName(provider?: 'gemini' | 'groq'): string {
+  const target = provider ?? (config.LLM_PROVIDER === 'gemini' ? 'gemini' : 'groq');
+  if (config.LLM_PROVIDER !== 'auto' && config.LLM_MODEL.trim()) {
+    return config.LLM_MODEL.trim();
+  }
+  if (target === 'gemini') return config.GEMINI_MODEL.trim() || 'gemini-2.0-flash';
+  if (target === 'groq') return config.GROQ_MODEL.trim() || 'openai/gpt-oss-20b';
   return 'none';
 }
 
@@ -139,7 +145,7 @@ async function callGroq(opts: LlmGenerateOptions, model: string, timeoutMs: numb
 }
 
 /**
- * Single provider-agnostic LLM entry point (Gemini or Groq via LLM_PROVIDER env var).
+ * Single provider-agnostic LLM entry point (Gemini, Groq, or `auto` = Groq -> Gemini fallback).
  * Returns null on missing config, timeout, quota limit, or error so callers always fall back cleanly.
  */
 export async function generateText(opts: LlmGenerateOptions): Promise<LlmResult | null> {
@@ -147,33 +153,44 @@ export async function generateText(opts: LlmGenerateOptions): Promise<LlmResult 
     return null;
   }
 
-  const provider = config.LLM_PROVIDER;
-  const model = activeModelName();
-  const timeoutMs = opts.timeoutMs ?? config.LLM_TIMEOUT_MS;
-  const started = Date.now();
+  const order: Array<'gemini' | 'groq'> =
+    config.LLM_PROVIDER === 'auto'
+      ? (['groq', 'gemini'] as Array<'gemini' | 'groq'>).filter((p) =>
+          p === 'groq' ? Boolean(config.GROQ_API_KEY.trim()) : Boolean(config.GEMINI_API_KEY.trim())
+        )
+      : [config.LLM_PROVIDER as 'gemini' | 'groq'];
 
-  try {
-    const result =
-      provider === 'gemini'
-        ? await callGemini(opts, model, timeoutMs)
-        : await callGroq(opts, model, timeoutMs);
-    void logAiUsage({
-      provider,
-      model,
-      feature: opts.feature,
-      status: 'ok',
-      latencyMs: Date.now() - started,
-    });
-    return result;
-  } catch (err) {
-    const isRateLimit = Boolean(err && typeof err === 'object' && (err as { status?: number }).status === 429);
-    void logAiUsage({
-      provider,
-      model,
-      feature: opts.feature,
-      status: isRateLimit ? 'rate_limited' : 'error',
-      latencyMs: Date.now() - started,
-    });
-    return null;
+  const timeoutMs = opts.timeoutMs ?? config.LLM_TIMEOUT_MS;
+
+  for (const provider of order) {
+    const model = activeModelName(provider);
+    const started = Date.now();
+    try {
+      const result =
+        provider === 'gemini'
+          ? await callGemini(opts, model, timeoutMs)
+          : await callGroq(opts, model, timeoutMs);
+      void logAiUsage({
+        provider,
+        model,
+        feature: opts.feature,
+        status: 'ok',
+        latencyMs: Date.now() - started,
+      });
+      return result;
+    } catch (err) {
+      const isRateLimit = Boolean(
+        err && typeof err === 'object' && (err as { status?: number }).status === 429
+      );
+      void logAiUsage({
+        provider,
+        model,
+        feature: opts.feature,
+        status: isRateLimit ? 'rate_limited' : 'error',
+        latencyMs: Date.now() - started,
+      });
+    }
   }
+
+  return null;
 }

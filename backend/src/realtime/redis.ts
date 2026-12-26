@@ -8,11 +8,22 @@ export function hasRedisConfig(): boolean {
   return config.REDIS_URL.trim().length > 0;
 }
 
+function normalizeRedisUrl(raw: string): string {
+  const trimmed = raw.trim();
+  // Upstash requires TLS; upgrade redis:// -> rediss:// automatically to avoid ECONNRESET.
+  if (trimmed.startsWith('redis://') && trimmed.includes('.upstash.io')) {
+    return `rediss://${trimmed.slice('redis://'.length)}`;
+  }
+  return trimmed;
+}
+
 export function getRedisClient(): Redis | null {
   if (!hasRedisConfig()) return null;
   if (!commandClient) {
-    commandClient = new Redis(config.REDIS_URL, {
-      maxRetriesPerRequest: 2,
+    commandClient = new Redis(normalizeRedisUrl(config.REDIS_URL), {
+      maxRetriesPerRequest: 1,
+      connectTimeout: 2000,
+      commandTimeout: 2000,
       enableReadyCheck: true,
       lazyConnect: true,
     });
@@ -52,8 +63,9 @@ export class RedisPubSubAdapter implements PubSubAdapter {
   private closed = false;
 
   constructor(redisUrl: string) {
-    this.pub = new Redis(redisUrl, { maxRetriesPerRequest: 2 });
-    this.sub = new Redis(redisUrl, { maxRetriesPerRequest: 2 });
+    const normalized = normalizeRedisUrl(redisUrl);
+    this.pub = new Redis(normalized, { maxRetriesPerRequest: 2, connectTimeout: 5000 });
+    this.sub = new Redis(normalized, { maxRetriesPerRequest: 2, connectTimeout: 5000 });
 
     this.pub.on('error', (err) => console.error('[redis:pub] error:', err.message));
     this.sub.on('error', (err) => console.error('[redis:sub] error:', err.message));
