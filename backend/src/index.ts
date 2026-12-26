@@ -4,7 +4,13 @@ import { config } from './config.js';
 import { closeDb, hasDatabaseConfig, runMigrations } from './db/client.js';
 import { runSeed } from './db/seed.js';
 import { startScheduler, stopScheduler } from './engine/scheduler.js';
-import { startSimulator, stopSimulator } from './engine/simulator.js';
+import { onBallEmitted, startSimulator, stopSimulator } from './engine/simulator.js';
+import {
+  maybeScoreAfterBall,
+  scheduleLeaderboardBroadcast,
+} from './modules/predictions/predictions.service.js';
+import { attachRealtimeHub } from './realtime/hub.js';
+import { getPubSub } from './realtime/pubsub.js';
 
 async function bootstrap(): Promise<void> {
   let dbReady = false;
@@ -25,9 +31,26 @@ async function bootstrap(): Promise<void> {
 
   const app = createApp();
   const server = http.createServer(app);
+  const hub = attachRealtimeHub(server);
+
+  // Wire simulator output into the pub/sub hub AFTER DB commit.
+  const unsubscribeBall = onBallEmitted(async (ball, _scoreboard, meta) => {
+    await hub.publishBall(ball.matchId, ball);
+
+    // Score completed/truncated overs asynchronously outside the ball broadcast path.
+    void maybeScoreAfterBall(ball, meta.inningsEnded)
+      .then((scored) => {
+        if (scored) {
+          scheduleLeaderboardBroadcast(ball.matchId, async (matchId, board) => {
+            await hub.publishMatchEvent(matchId, { type: 'leaderboard', ...board });
+          });
+        }
+      })
+      .catch((err) => console.error('[predictions] scoring failed:', err));
+  });
 
   server.listen(config.PORT, () => {
-    console.log(`[server] Krikbuzz Live listening on http://localhost:${config.PORT}`);
+    console.log(`[server] Krikbuzz Live listening on http://localhost:${config.PORT} (WS at /ws)`);
     if (dbReady) {
       startScheduler();
       startSimulator();
@@ -41,9 +64,13 @@ async function bootstrap(): Promise<void> {
     console.log(`[server] received ${signal}, shutting down gracefully...`);
     stopScheduler();
     stopSimulator();
-    server.close(async () => {
-      await closeDb();
-      process.exit(0);
+    unsubscribeBall();
+    void hub.close().then(() => {
+      server.close(async () => {
+        await getPubSub().close();
+        await closeDb();
+        process.exit(0);
+      });
     });
     // Hard timeout if keep-alive connections linger
     setTimeout(() => process.exit(1), 10_000).unref();

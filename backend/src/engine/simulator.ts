@@ -4,7 +4,11 @@ import { AppError } from '../middleware/error.js';
 import { getMatchScript, type BallRecord, type ExtrasType } from './script.js';
 import { deriveScoreboard, type Scoreboard } from './scoreboard.js';
 
-export type BallListener = (ball: BallRecord, scoreboard: Scoreboard) => void | Promise<void>;
+export type BallListener = (
+  ball: BallRecord,
+  scoreboard: Scoreboard,
+  meta: { cycleStarted: boolean; inningsEnded: boolean; matchEnded: boolean }
+) => void | Promise<void>;
 
 interface MatchRow {
   id: string;
@@ -209,7 +213,11 @@ export async function emitNextBall(matchId: string): Promise<EmitResult> {
   // Broadcast / notify ONLY after the DB transaction has committed.
   for (const listener of listeners) {
     try {
-      await listener(result.ball, result.scoreboard);
+      await listener(result.ball, result.scoreboard, {
+        cycleStarted: result.cycleStarted,
+        inningsEnded: result.inningsEnded,
+        matchEnded: result.matchEnded,
+      });
     } catch (err) {
       console.error('[simulator] listener error:', err);
     }

@@ -1,8 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ApiError, apiGet } from './lib/api.ts';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ConnectionStatus } from './components/ConnectionStatus.tsx';
+import { ChatPanel, type ChatMessage } from './features/chat/ChatPanel.tsx';
+import { LeaderboardPanel, type LeaderboardData } from './features/leaderboard/LeaderboardPanel.tsx';
+import { PredictionsPanel } from './features/predictions/PredictionsPanel.tsx';
+import { ApiError, apiGet, apiPost } from './lib/api.ts';
+import { clearAuth, getStoredUser, saveAuth, type AuthUser } from './lib/auth.ts';
+import { MatchSocketClient, type SocketStatus } from './lib/socket.ts';
 import type { BallRecord, MatchDetailResponse, MatchesResponse, PublicMatch, Scoreboard } from './lib/types.ts';
 
-type ConnectionState = 'connecting' | 'live' | 'error';
+interface MyPrediction {
+  innings: number;
+  over: number;
+  bucket: '0-5' | '6-10' | '11+';
+  points: number | null;
+  actualRuns: number | null;
+}
 
 function ballLabel(ball: BallRecord): { label: string; kind: string; desc: string } {
   if (ball.wicketType) {
@@ -49,52 +61,187 @@ function formatOverBall(ball: BallRecord): string {
 }
 
 export default function App() {
-  const [conn, setConn] = useState<ConnectionState>('connecting');
+  const [socketStatus, setSocketStatus] = useState<SocketStatus>('connecting');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeMatchId, setActiveMatchId] = useState<string>('demo');
   const [matches, setMatches] = useState<MatchesResponse | null>(null);
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null);
   const [recentBalls, setRecentBalls] = useState<BallRecord[]>([]);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardData | null>(null);
+  const [myPredictions, setMyPredictions] = useState<MyPrediction[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+
+  const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
+  const [authMode, setAuthMode] = useState<'closed' | 'login' | 'signup'>('closed');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('krikbuzz-theme');
     if (saved === 'light' || saved === 'dark') return saved;
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
+  const refreshTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('krikbuzz-theme', theme);
   }, [theme]);
 
-  const loadSnapshot = useCallback(async (matchId: string) => {
+  const loadPredictionsAndBoard = useCallback(
+    async (matchId: string, signedIn: boolean) => {
+      try {
+        const board = await apiGet<LeaderboardData>(
+          `/api/matches/${encodeURIComponent(matchId)}/leaderboard`
+        );
+        setLeaderboard(board);
+      } catch {
+        // Keep last leaderboard state on transient error.
+      }
+      if (signedIn) {
+        try {
+          const mine = await apiGet<{ predictions: MyPrediction[] }>(
+            `/api/matches/${encodeURIComponent(matchId)}/predictions/me`
+          );
+          setMyPredictions(mine.predictions);
+        } catch {
+          setMyPredictions([]);
+        }
+      } else {
+        setMyPredictions([]);
+      }
+    },
+    []
+  );
+
+  const loadScoreboard = useCallback(async (matchId: string) => {
     try {
-      const [listData, detailData, ballsData] = await Promise.all([
-        apiGet<MatchesResponse>('/api/matches'),
-        apiGet<MatchDetailResponse>(`/api/matches/${encodeURIComponent(matchId)}`),
-        apiGet<{ balls: BallRecord[] }>(`/api/matches/${encodeURIComponent(matchId)}/balls?since=0`),
-      ]);
-      setMatches(listData);
-      setScoreboard(detailData.scoreboard);
-      setRecentBalls([...ballsData.balls].slice(-12).reverse());
-      setConn('live');
+      const detail = await apiGet<MatchDetailResponse>(`/api/matches/${encodeURIComponent(matchId)}`);
+      setScoreboard(detail.scoreboard);
       setErrorMsg(null);
+      return detail.scoreboard.lastSeq;
     } catch (err) {
-      setConn('error');
       if (err instanceof ApiError) {
         setErrorMsg(err.message);
       } else {
         setErrorMsg('Cannot reach the Krikbuzz server.');
       }
+      return null;
     }
   }, []);
 
+  const loadSnapshot = useCallback(
+    async (matchId: string) => {
+      try {
+        const [listData, detailData, ballsData, chatData] = await Promise.all([
+          apiGet<MatchesResponse>('/api/matches'),
+          apiGet<MatchDetailResponse>(`/api/matches/${encodeURIComponent(matchId)}`),
+          apiGet<{ balls: BallRecord[] }>(`/api/matches/${encodeURIComponent(matchId)}/balls?since=0`),
+          apiGet<{ messages: ChatMessage[] }>(`/api/matches/${encodeURIComponent(matchId)}/chat`),
+        ]);
+        setMatches(listData);
+        setScoreboard(detailData.scoreboard);
+        setRecentBalls([...ballsData.balls].slice(-12).reverse());
+        setChatMessages(chatData.messages);
+        setErrorMsg(null);
+        await loadPredictionsAndBoard(matchId, Boolean(user));
+        return detailData.scoreboard.lastSeq;
+      } catch (err) {
+        if (err instanceof ApiError) {
+          setErrorMsg(err.message);
+        } else {
+          setErrorMsg('Cannot reach the Krikbuzz server.');
+        }
+        return null;
+      }
+    },
+    [loadPredictionsAndBoard, user]
+  );
+
   useEffect(() => {
-    void loadSnapshot(activeMatchId);
-    const id = window.setInterval(() => {
-      void loadSnapshot(activeMatchId);
-    }, 2500);
-    return () => window.clearInterval(id);
-  }, [activeMatchId, loadSnapshot]);
+    let cancelled = false;
+    let client: MatchSocketClient | null = null;
+
+    const scheduleScoreRefresh = () => {
+      if (refreshTimerRef.current !== null) return;
+      refreshTimerRef.current = window.setTimeout(() => {
+        refreshTimerRef.current = null;
+        void loadScoreboard(activeMatchId);
+      }, 250);
+    };
+
+    void loadSnapshot(activeMatchId).then((initialSeq) => {
+      if (cancelled) return;
+      client = new MatchSocketClient({
+        matchId: activeMatchId,
+        initialSince: initialSeq ?? 0,
+        onStatus: setSocketStatus,
+        onBall: (ball) => {
+          setRecentBalls((prev) => {
+            if (prev.some((b) => b.seq === ball.seq)) return prev;
+            return [ball, ...prev].slice(0, 12);
+          });
+          setErrorMsg(null);
+          scheduleScoreRefresh();
+        },
+        onEvent: (event) => {
+          if (event.type === 'leaderboard') {
+            void loadPredictionsAndBoard(activeMatchId, Boolean(user));
+          } else if (event.type === 'chat' && event.message) {
+            const incoming = event.message as ChatMessage;
+            setChatMessages((prev) =>
+              prev.some((m) => m.id === incoming.id) ? prev : [...prev.slice(-99), incoming]
+            );
+          } else if (event.type === 'chat_deleted' && typeof event.messageId === 'string') {
+            setChatMessages((prev) => prev.filter((m) => m.id !== event.messageId));
+          }
+        },
+      });
+      client.start();
+    });
+
+    return () => {
+      cancelled = true;
+      if (refreshTimerRef.current !== null) {
+        window.clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+      client?.stop();
+    };
+  }, [activeMatchId, loadPredictionsAndBoard, loadScoreboard, loadSnapshot, user]);
+
+  async function handleAuthSubmit(e: FormEvent) {
+    e.preventDefault();
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const path = authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+      const payload =
+        authMode === 'signup'
+          ? { email: authEmail, password: authPassword, name: authName }
+          : { email: authEmail, password: authPassword };
+      const res = await apiPost<{ token: string; user: AuthUser }>(path, payload);
+      saveAuth(res.token, res.user);
+      setUser(res.user);
+      setAuthMode('closed');
+      setAuthPassword('');
+      void loadPredictionsAndBoard(activeMatchId, true);
+    } catch (err) {
+      setAuthError(err instanceof ApiError ? err.message : 'Authentication failed');
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  function handleLogout() {
+    clearAuth();
+    setUser(null);
+    setMyPredictions([]);
+  }
 
   const emptySlots = scoreboard
     ? Math.max(0, 6 - scoreboard.currentOverBalls.filter((b) => b.legal).length)
@@ -106,13 +253,20 @@ export default function App() {
         <div className="topbar-inner">
           <h1 className="brand">Krikbuzz Live</h1>
           <div className="topbar-actions">
-            <span
-              className={`status-badge ${conn === 'live' ? 'live' : conn === 'error' ? 'offline' : ''}`}
-              aria-live="polite"
-            >
-              <span className="dot" aria-hidden="true" />
-              {conn === 'live' ? 'Live' : conn === 'connecting' ? 'Connecting' : 'DB Offline'}
-            </span>
+            <ConnectionStatus status={socketStatus} />
+            {user ? (
+              <button type="button" className="btn btn-sm" onClick={handleLogout}>
+                {user.name} · Sign out
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setAuthMode((m) => (m === 'closed' ? 'login' : 'closed'))}
+              >
+                Log in
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-sm"
@@ -126,11 +280,79 @@ export default function App() {
       </header>
 
       <main className="page">
-        {conn === 'error' && (
+        {authMode !== 'closed' && !user && (
+          <section className="auth-panel" aria-label={authMode === 'signup' ? 'Sign up' : 'Log in'}>
+            <form className="auth-form" onSubmit={(e) => void handleAuthSubmit(e)}>
+              {authMode === 'signup' && (
+                <input
+                  className="field"
+                  type="text"
+                  placeholder="Name"
+                  value={authName}
+                  onChange={(e) => setAuthName(e.target.value)}
+                  required
+                />
+              )}
+              <input
+                className="field"
+                type="email"
+                placeholder="Email"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                required
+              />
+              <input
+                className="field"
+                type="password"
+                placeholder="Password (8+ chars)"
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                minLength={authMode === 'signup' ? 8 : 1}
+                required
+              />
+              <button type="submit" className="btn btn-primary" disabled={authBusy}>
+                {authBusy ? '...' : authMode === 'signup' ? 'Create account' : 'Log in'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  setAuthError(null);
+                  setAuthMode((m) => (m === 'login' ? 'signup' : 'login'));
+                }}
+              >
+                {authMode === 'login' ? 'Need an account?' : 'Have an account?'}
+              </button>
+            </form>
+            {authError && (
+              <p className="msg-err" role="alert">
+                {authError}
+              </p>
+            )}
+          </section>
+        )}
+
+        {(socketStatus === 'reconnecting' || socketStatus === 'offline') && (
+          <div className="banner" role="status">
+            <div>
+              <strong>
+                {socketStatus === 'offline'
+                  ? "You're offline. Catching up when you're back."
+                  : 'Reconnecting to live feed...'}
+              </strong>
+              <p>Last known score stays on screen while we resume from the latest ball.</p>
+            </div>
+            <button type="button" className="btn btn-sm" onClick={() => void loadSnapshot(activeMatchId)}>
+              Refresh
+            </button>
+          </div>
+        )}
+
+        {errorMsg && (
           <div className="banner" role="alert">
             <div>
               <strong>Match feed unavailable</strong>
-              <p>{errorMsg ?? 'PostgreSQL is not reachable yet. Start Postgres or set DATABASE_URL in backend/.env.'}</p>
+              <p>{errorMsg}</p>
             </div>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void loadSnapshot(activeMatchId)}>
               Retry
@@ -283,15 +505,36 @@ export default function App() {
                 )}
               </section>
             </div>
+
+            <div className="features-grid">
+              <PredictionsPanel
+                matchId={activeMatchId}
+                scoreboard={scoreboard}
+                user={user}
+                myPredictions={myPredictions}
+                onPredicted={() => void loadPredictionsAndBoard(activeMatchId, true)}
+                onRequestAuth={() => setAuthMode('login')}
+              />
+              <LeaderboardPanel data={leaderboard} />
+            </div>
+
+            <div className="chat-block">
+              <ChatPanel
+                matchId={activeMatchId}
+                messages={chatMessages}
+                user={user}
+                onRequestAuth={() => setAuthMode('login')}
+              />
+            </div>
           </>
         ) : (
           <section className="scoreboard">
             <div className="match-label">Coastal Strikers vs Highland Rovers</div>
             <div className="score-big num">—/—</div>
             <p className="empty-note">
-              {conn === 'connecting'
-                ? 'Loading live scoreboard...'
-                : 'No match data loaded until PostgreSQL is running and seeded.'}
+              {errorMsg
+                ? 'No match data loaded until PostgreSQL is running and seeded.'
+                : 'Loading live scoreboard...'}
             </p>
           </section>
         )}
