@@ -37,6 +37,18 @@ interface MetricsData {
   aiUsage24h: Array<{ feature: string; status: string; count: number }>;
 }
 
+interface BugReport {
+  id: string;
+  reporterName: string;
+  reporterEmail: string | null;
+  pageUrl: string;
+  deviceInfo: string;
+  description: string;
+  screenshotData: string | null;
+  status: 'open' | 'resolved';
+  createdAt: string;
+}
+
 interface Props {
   user: AuthUser | null;
   onNavigate: (path: string) => void;
@@ -47,6 +59,7 @@ export function Admin({ user, onNavigate }: Props) {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [matches, setMatches] = useState<MatchesResponse | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [bugs, setBugs] = useState<BugReport[]>([]);
   const [error, setError] = useState<string | null>(null);
   const { showToast } = useToast();
 
@@ -76,8 +89,12 @@ export function Admin({ user, onNavigate }: Props) {
       setUsers(u.users);
       setMatches(list);
       if (isSuper) {
-        const logs = await apiGet<{ logs: AuditEntry[] }>('/api/admin/audit');
+        const [logs, bugData] = await Promise.all([
+          apiGet<{ logs: AuditEntry[] }>('/api/admin/audit'),
+          apiGet<{ bugs: BugReport[] }>('/api/admin/bugs'),
+        ]);
         setAudit(logs.logs);
+        setBugs(bugData.bugs);
       }
       setError(null);
     } catch (err) {
@@ -338,6 +355,55 @@ export function Admin({ user, onNavigate }: Props) {
           </table>
         )}
       </section>
+
+      {isSuper && (
+        <section className="matches-block" aria-label="Bug reports inbox">
+          <h2 className="section-title">Bug Reports ({bugs.filter((b) => b.status === 'open').length} open)</h2>
+          {bugs.length === 0 ? (
+            <EmptyState message="No bug reports submitted yet." />
+          ) : (
+            <div className="bug-inbox">
+              {bugs.map((bug) => (
+                <article key={bug.id} className={`bug-card ${bug.status === 'resolved' ? 'bug-resolved' : ''}`}>
+                  {bug.screenshotData && (
+                    <a href={bug.screenshotData} target="_blank" rel="noopener noreferrer">
+                      <img src={bug.screenshotData} alt={`Bug #${bug.id} screenshot`} className="bug-thumb" />
+                    </a>
+                  )}
+                  <div className="bug-meta">
+                    <div className="bug-meta-top">
+                      <strong>{bug.reporterName}</strong>
+                      <span className={`role-pill ${bug.status === 'open' ? 'role-admin' : 'role-fan'}`}>
+                        {bug.status}
+                      </span>
+                    </div>
+                    <p style={{ margin: '4px 0', fontSize: '0.92rem' }}>{bug.description}</p>
+                    <p className="input-hint" style={{ margin: 0 }}>
+                      {formatLocalDateTime(bug.createdAt)} · {bug.deviceInfo}
+                    </p>
+                    <p className="input-hint" style={{ margin: '2px 0 8px' }}>
+                      {bug.pageUrl}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant={bug.status === 'open' ? 'primary' : 'default'}
+                      onClick={() =>
+                        void runAction(`Marked bug #${bug.id} ${bug.status === 'open' ? 'resolved' : 'open'}`, async () => {
+                          await apiPatch(`/api/admin/bugs/${bug.id}`, {
+                            status: bug.status === 'open' ? 'resolved' : 'open',
+                          });
+                        })
+                      }
+                    >
+                      {bug.status === 'open' ? 'Mark Resolved' : 'Reopen'}
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {isSuper && (
         <section className="matches-block" aria-label="Audit log">

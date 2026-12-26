@@ -3,8 +3,10 @@ import { requireAuth } from '../../middleware/auth.js';
 import { requireRole } from '../../middleware/roles.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
+  createBugReportSchema,
   createMatchSchema,
   moderateUserSchema,
+  updateBugStatusSchema,
   updateMatchSchema,
   updateRoleSchema,
 } from './admin.schema.js';
@@ -92,3 +94,32 @@ adminRouter.get('/audit', requireRole('superadmin'), async (_req, res, next) => 
     next(err);
   }
 });
+
+adminRouter.get('/bugs', requireRole('superadmin'), async (_req, res, next) => {
+  try {
+    res.status(200).json({ bugs: await adminService.listBugReports() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.patch(
+  '/bugs/:id',
+  requireRole('superadmin'),
+  validateBody(updateBugStatusSchema),
+  async (req, res, next) => {
+    try {
+      const bug = await adminService.updateBugReportStatus(
+        req.user!,
+        String(req.params.id),
+        req.body.status
+      );
+      res.status(200).json({ bug });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Public / optional-auth endpoint so any user can report a bug with an instant screenshot.
+export { createBugReportSchema };

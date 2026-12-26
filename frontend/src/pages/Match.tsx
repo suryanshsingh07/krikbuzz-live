@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { ErrorState } from '../components/ErrorState.tsx';
-import { ScoreboardSkeleton } from '../components/Skeleton.tsx';
+import { KLoader } from '../components/KLoader.tsx';
+import { MatchReactions } from '../components/MatchReactions.tsx';
 import { AskPanel } from '../features/ask/AskPanel.tsx';
 import { ChatPanel, type ChatMessage } from '../features/chat/ChatPanel.tsx';
 import { LeaderboardPanel, type LeaderboardData } from '../features/leaderboard/LeaderboardPanel.tsx';
@@ -361,7 +362,7 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
       )}
 
       {loading && !scoreboard ? (
-        <ScoreboardSkeleton />
+        <KLoader label="Loading live scoreboard..." />
       ) : scoreboard ? (
         <>
           <section className="scoreboard sticky-score" aria-label="Live scoreboard">
@@ -443,6 +444,8 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
               <p>{inningsSummary.summaryText}</p>
             </div>
           )}
+
+          <MatchReactions latestBall={recentBalls[0] ?? null} />
 
           <div className={`tab-panel ${tab === 'live' ? 'show-mobile' : ''}`}>
             <div className="grid">

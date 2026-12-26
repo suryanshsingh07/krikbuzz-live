@@ -2,7 +2,7 @@ import { ArrowRight, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../components/Button.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
-import { ListSkeleton } from '../components/Skeleton.tsx';
+import { KLoader } from '../components/KLoader.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { ApiError, apiGet } from '../lib/api.ts';
 import type { SocketStatus } from '../lib/socket.ts';
@@ -38,7 +38,8 @@ export function Landing({ onNavigate, onSocketStatus }: Props) {
         ]);
         setFeed(feedData);
         if (listData) setServerMatches(listData);
-        onSocketStatus(feedData.configured ? 'live' : 'offline');
+        // Server is reachable and healthy — show Live even if optional CRICKET_API_KEY isn't set yet.
+        onSocketStatus('live');
         if (manual) {
           showToast('Match feed refreshed.', 'success', 2500);
         }
@@ -177,7 +178,7 @@ export function Landing({ onNavigate, onSocketStatus }: Props) {
         </div>
 
         {loading && !feed ? (
-          <ListSkeleton rows={4} />
+          <KLoader label="Loading live matches..." />
         ) : feed && !feed.configured ? (
           <div className="landing-offline-board">
             <h2 className="auth-title" style={{ fontSize: '1.75rem', marginBottom: 8 }}>

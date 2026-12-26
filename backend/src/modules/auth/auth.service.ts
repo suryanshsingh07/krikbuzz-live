@@ -88,3 +88,18 @@ export async function login(input: LoginInput): Promise<{ token: string; user: A
   const token = signToken(user);
   return { token, user };
 }
+
+export async function updateProfileName(userId: string, name: string): Promise<AuthUser> {
+  const result = await query<UserRow>(
+    `UPDATE users
+     SET name = $2, updated_at = now()
+     WHERE id = $1
+     RETURNING id, email, password_hash, name, role, muted_until, banned`,
+    [userId, name.trim()]
+  );
+  const row = result.rows[0];
+  if (!row) {
+    throw new AppError(404, 'User not found', { code: 'USER_NOT_FOUND' });
+  }
+  return toPublicUser(row);
+}

@@ -1,7 +1,8 @@
 import { Router } from 'express';
+import { requireAuth } from '../../middleware/auth.js';
 import { createRateLimit } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
-import { loginSchema, signupSchema } from './auth.schema.js';
+import { loginSchema, signupSchema, updateProfileSchema } from './auth.schema.js';
 import * as authService from './auth.service.js';
 
 export const authRouter = Router();
@@ -40,3 +41,21 @@ authRouter.post('/login', loginRateLimit, validateBody(loginSchema), async (req,
     next(err);
   }
 });
+
+authRouter.get('/me', requireAuth, (req, res) => {
+  res.status(200).json({ user: req.user });
+});
+
+authRouter.patch(
+  '/profile',
+  requireAuth,
+  validateBody(updateProfileSchema),
+  async (req, res, next) => {
+    try {
+      const user = await authService.updateProfileName(req.user!.id, req.body.name);
+      res.status(200).json({ user });
+    } catch (err) {
+      next(err);
+    }
+  }
+);

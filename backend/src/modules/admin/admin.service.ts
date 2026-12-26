@@ -267,3 +267,82 @@ export async function getAuditLogs(limit = 50) {
     createdAt: r.created_at.toISOString(),
   }));
 }
+
+export async function createBugReport(
+  actor: AuthUser | undefined,
+  input: { pageUrl: string; deviceInfo: string; description: string; screenshotData?: string }
+) {
+  const res = await query<{
+    id: string;
+    reporter_name: string;
+    status: string;
+    created_at: Date;
+  }>(
+    `INSERT INTO bug_reports (user_id, reporter_name, reporter_email, page_url, device_info, description, screenshot_data)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING id, reporter_name, status, created_at`,
+    [
+      actor?.id ?? null,
+      actor?.name ?? 'Guest Fan',
+      actor?.email ?? null,
+      input.pageUrl,
+      input.deviceInfo,
+      input.description,
+      input.screenshotData ?? null,
+    ]
+  );
+  const row = res.rows[0]!;
+  return {
+    id: row.id,
+    reporterName: row.reporter_name,
+    status: row.status,
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+export async function listBugReports(limit = 50) {
+  const res = await query<{
+    id: string;
+    reporter_name: string;
+    reporter_email: string | null;
+    page_url: string;
+    device_info: string;
+    description: string;
+    screenshot_data: string | null;
+    status: 'open' | 'resolved';
+    created_at: Date;
+  }>(
+    `SELECT id, reporter_name, reporter_email, page_url, device_info, description, screenshot_data, status, created_at
+     FROM bug_reports
+     ORDER BY CASE status WHEN 'open' THEN 0 ELSE 1 END, created_at DESC
+     LIMIT $1`,
+    [Math.min(100, Math.max(1, limit))]
+  );
+  return res.rows.map((r) => ({
+    id: r.id,
+    reporterName: r.reporter_name,
+    reporterEmail: r.reporter_email,
+    pageUrl: r.page_url,
+    deviceInfo: r.device_info,
+    description: r.description,
+    screenshotData: r.screenshot_data,
+    status: r.status,
+    createdAt: r.created_at.toISOString(),
+  }));
+}
+
+export async function updateBugReportStatus(
+  actor: AuthUser,
+  bugId: string,
+  status: 'open' | 'resolved'
+) {
+  const res = await query<{ id: string; status: string }>(
+    `UPDATE bug_reports SET status = $2 WHERE id = $1 RETURNING id, status`,
+    [bugId, status]
+  );
+  if (!res.rows[0]) {
+    throw new AppError(404, 'Bug report not found', { code: 'BUG_NOT_FOUND' });
+  }
+  await writeAuditLog(actor.id, 'bug.status.updated', 'bug_report', bugId, { status });
+  return res.rows[0];
+}

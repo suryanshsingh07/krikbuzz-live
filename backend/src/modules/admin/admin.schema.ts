@@ -28,7 +28,23 @@ export const moderateUserSchema = z.object({
   durationMinutes: z.coerce.number().int().min(1).max(10_080).optional(),
 });
 
+export const createBugReportSchema = z.object({
+  pageUrl: z.string().trim().min(1).max(300),
+  deviceInfo: z.string().trim().min(1).max(240),
+  description: z.string().trim().min(3, 'Please describe the issue (at least 3 characters)').max(1000),
+  screenshotData: z
+    .string()
+    .max(4_000_000, 'Screenshot is too large')
+    .refine((v) => !v || v.startsWith('data:image/'), 'Screenshot must be an image data URL')
+    .optional(),
+});
+
+export const updateBugStatusSchema = z.object({
+  status: z.enum(['open', 'resolved']),
+});
+
 export type UpdateRoleInput = z.infer<typeof updateRoleSchema>;
 export type CreateMatchInput = z.infer<typeof createMatchSchema>;
 export type UpdateMatchInput = z.infer<typeof updateMatchSchema>;
 export type ModerateUserInput = z.infer<typeof moderateUserSchema>;
+export type CreateBugReportInput = z.infer<typeof createBugReportSchema>;

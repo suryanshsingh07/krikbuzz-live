@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button.tsx';
+import { MascotGuide } from '../components/MascotGuide.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { ApiError, apiPost } from '../lib/api.ts';
 import { saveAuth, type AuthUser } from '../lib/auth.ts';
@@ -15,7 +16,18 @@ export function Login({ onAuth, onNavigate }: Props) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [focusField, setFocusField] = useState<'idle' | 'email' | 'password'>('idle');
   const { showToast } = useToast();
+
+  const mascotMsg =
+    focusField === 'email'
+      ? 'Drop your email to step onto the pitch!'
+      : focusField === 'password'
+        ? 'Eyes on the ball — enter your password.'
+        : email && password
+          ? 'Ready to go! Hit Log in!'
+          : 'Hey champ! Log in to predict & chat.';
+  const mascotMood = busy ? 'ready' : focusField !== 'idle' ? 'typing' : email && password ? 'ready' : 'idle';
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -38,7 +50,9 @@ export function Login({ onAuth, onNavigate }: Props) {
 
   return (
     <main className="auth-shell">
-      <div className="auth-card">
+      <div className="auth-card-wrap">
+        <MascotGuide message={mascotMsg} mood={mascotMood} pose="sitting" />
+        <div className="auth-card">
         <div className="auth-card-head">
           <span className="auth-kicker num">MATCH CENTRE ACCOUNT</span>
           <h1 className="auth-title">Log in</h1>
@@ -58,6 +72,8 @@ export function Login({ onAuth, onNavigate }: Props) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onFocus={() => setFocusField('email')}
+              onBlur={() => setFocusField('idle')}
               autoComplete="email"
             />
           </div>
@@ -75,6 +91,8 @@ export function Login({ onAuth, onNavigate }: Props) {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onFocus={() => setFocusField('password')}
+                onBlur={() => setFocusField('idle')}
                 autoComplete="current-password"
               />
               <button
@@ -98,6 +116,7 @@ export function Login({ onAuth, onNavigate }: Props) {
           <button type="button" className="link-btn" onClick={() => onNavigate('/signup')}>
             Create an account
           </button>
+        </div>
         </div>
       </div>
 

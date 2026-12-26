@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button.tsx';
+import { MascotGuide } from '../components/MascotGuide.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { ApiError, apiPost } from '../lib/api.ts';
 import { saveAuth, type AuthUser } from '../lib/auth.ts';
@@ -16,7 +17,20 @@ export function Signup({ onAuth, onNavigate }: Props) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [focusField, setFocusField] = useState<'idle' | 'name' | 'email' | 'password'>('idle');
   const { showToast } = useToast();
+
+  const mascotMsg =
+    focusField === 'name'
+      ? 'What should fans call you in chat?'
+      : focusField === 'email'
+        ? 'Add your email for your free fan pass!'
+        : focusField === 'password'
+          ? 'Keep it strong — at least 8 characters!'
+          : name && email && password.length >= 8
+            ? 'All set! Tap Create account!'
+            : 'Welcome aboard! Sign up in 10 seconds.';
+  const mascotMood = busy ? 'ready' : focusField !== 'idle' ? 'typing' : 'idle';
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -40,7 +54,9 @@ export function Signup({ onAuth, onNavigate }: Props) {
 
   return (
     <main className="auth-shell">
-      <div className="auth-card">
+      <div className="auth-card-wrap">
+        <MascotGuide message={mascotMsg} mood={mascotMood} pose="lying" />
+        <div className="auth-card">
         <div className="auth-card-head">
           <span className="auth-kicker num">FREE FAN ACCOUNT</span>
           <h1 className="auth-title">Create account</h1>
@@ -61,6 +77,8 @@ export function Signup({ onAuth, onNavigate }: Props) {
               maxLength={80}
               value={name}
               onChange={(e) => setName(e.target.value)}
+              onFocus={() => setFocusField('name')}
+              onBlur={() => setFocusField('idle')}
               autoComplete="name"
             />
           </div>
@@ -77,6 +95,8 @@ export function Signup({ onAuth, onNavigate }: Props) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onFocus={() => setFocusField('email')}
+              onBlur={() => setFocusField('idle')}
               autoComplete="email"
             />
           </div>
@@ -95,6 +115,8 @@ export function Signup({ onAuth, onNavigate }: Props) {
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onFocus={() => setFocusField('password')}
+                onBlur={() => setFocusField('idle')}
                 autoComplete="new-password"
               />
               <button
@@ -119,6 +141,7 @@ export function Signup({ onAuth, onNavigate }: Props) {
           <button type="button" className="link-btn" onClick={() => onNavigate('/login')}>
             Log in
           </button>
+        </div>
         </div>
       </div>
 

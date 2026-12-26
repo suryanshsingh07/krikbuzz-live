@@ -8,7 +8,11 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler, notFoundApiHandler } from './middleware/error.js';
 import { authRouter } from './modules/auth/auth.routes.js';
-import { adminRouter } from './modules/admin/admin.routes.js';
+import { optionalAuth } from './middleware/auth.js';
+import { createRateLimit } from './middleware/rateLimit.js';
+import { validateBody } from './middleware/validate.js';
+import { adminRouter, createBugReportSchema } from './modules/admin/admin.routes.js';
+import { createBugReport } from './modules/admin/admin.service.js';
 import { askRouter } from './modules/ask/ask.routes.js';
 import { chatRouter } from './modules/chat/chat.routes.js';
 import { matchesRouter } from './modules/matches/matches.routes.js';
@@ -50,12 +54,34 @@ export function createApp(): express.Express {
       credentials: false,
     })
   );
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: '5mb' }));
 
   // Required health contract
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  const bugReportRateLimit = createRateLimit({
+    windowMs: 60_000,
+    maxRequests: 5,
+    keyFn: (req) => `bug:${req.user?.id ?? req.ip ?? 'unknown'}`,
+    message: 'Too many bug reports. Please wait a minute.',
+  });
+
+  app.post(
+    '/api/bugs',
+    optionalAuth,
+    bugReportRateLimit,
+    validateBody(createBugReportSchema),
+    async (req, res, next) => {
+      try {
+        const report = await createBugReport(req.user, req.body);
+        res.status(201).json({ report });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   app.use('/api/auth', authRouter);
   app.use('/api/admin', adminRouter);

@@ -1,9 +1,20 @@
-export function Footer() {
+interface Props {
+  theme?: 'light' | 'dark';
+}
+
+export function Footer({ theme = 'light' }: Props) {
   return (
     <footer className="site-footer">
       <div className="footer-inner">
         <span className="footer-brand">
-          <strong>Krikbuzz Live</strong> · Real-time cricket match centre
+          <img
+            src={theme === 'dark' ? '/favicon-dark.png' : '/favicon.png'}
+            alt=""
+            className="footer-logo"
+          />
+          <span>
+            <strong>Krikbuzz Live</strong> · Real-time cricket match centre
+          </span>
         </span>
         <span className="footer-credit">
           Built by{' '}
