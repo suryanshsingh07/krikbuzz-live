@@ -1,3 +1,4 @@
+import { Moon, Sun } from 'lucide-react';
 import type { AuthUser } from '../lib/auth.ts';
 import type { SocketStatus } from '../lib/socket.ts';
 import { Button } from './Button.tsx';
@@ -33,6 +34,7 @@ export function Header({
             onNavigate('/');
           }}
         >
+          <span className="brand-mark" aria-hidden="true" />
           <span className="brand">Krikbuzz Live</span>
         </a>
 
@@ -57,13 +59,15 @@ export function Header({
               </Button>
             </>
           )}
-          <Button
-            size="sm"
+          <button
+            type="button"
+            className="icon-btn"
             onClick={onToggleTheme}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           >
-            {theme === 'dark' ? 'Light' : 'Dark'}
-          </Button>
+            {theme === 'dark' ? <Sun size={18} strokeWidth={2} /> : <Moon size={18} strokeWidth={2} />}
+          </button>
         </nav>
       </div>
     </header>

@@ -11,14 +11,22 @@ export interface MatchSocketOptions {
   onEvent?: (event: { type: string; [key: string]: unknown }) => void;
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 const WS_BASE = (import.meta.env.VITE_WS_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
-function buildWsUrl(matchId: string, since: number): string {
-  if (WS_BASE) {
-    return `${WS_BASE}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
+function deriveWsBase(): string {
+  if (WS_BASE) return WS_BASE;
+  if (API_BASE) {
+    if (API_BASE.startsWith('https://')) return `wss://${API_BASE.slice('https://'.length)}`;
+    if (API_BASE.startsWith('http://')) return `ws://${API_BASE.slice('http://'.length)}`;
+    return API_BASE;
   }
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
+  return `${proto}//${window.location.host}`;
+}
+
+function buildWsUrl(matchId: string, since: number): string {
+  return `${deriveWsBase()}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
 }
 
 /**

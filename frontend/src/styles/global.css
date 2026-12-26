@@ -912,3 +912,408 @@ button {
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+/* Header brand mark & theme icon button */
+.brand-link {
+  gap: 10px;
+}
+
+.brand-mark {
+  width: 12px;
+  height: 12px;
+  background: var(--pitch);
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  border: 2px solid var(--ink);
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding: 0;
+}
+
+.icon-btn:hover {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+
+/* Redesigned Login & Signup pages */
+.auth-shell {
+  min-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-top: 5px solid var(--pitch);
+  padding: var(--space-6);
+}
+
+@media (min-width: 520px) {
+  .auth-card {
+    padding: var(--space-8);
+  }
+}
+
+.auth-card-head {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.auth-kicker {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--pitch);
+  margin-bottom: var(--space-1);
+}
+
+.auth-title {
+  font-family: var(--font-display);
+  font-size: 2.35rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1;
+  margin: 0 0 var(--space-2);
+}
+
+.auth-sub {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+}
+
+.auth-alert {
+  border-left: 4px solid var(--wicket);
+  background: var(--bg);
+  color: var(--wicket);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.auth-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  border-radius: var(--radius);
+}
+
+.auth-input:focus {
+  outline: none;
+  border-color: var(--pitch);
+}
+
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input {
+  padding-right: 44px;
+}
+
+.pw-toggle {
+  position: absolute;
+  right: 2px;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--ink-muted);
+}
+
+.pw-toggle:hover {
+  color: var(--ink);
+}
+
+.input-hint {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 46px;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  margin-top: var(--space-1);
+}
+
+.auth-footer {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.auth-note {
+  margin: var(--space-4) 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* Landing page polish */
+.landing-page {
+  padding-top: var(--space-6);
+}
+
+.landing-board {
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-top: 6px solid var(--pitch);
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+@media (max-width: 600px) {
+  .landing-board {
+    padding: var(--space-4);
+  }
+}
+
+.landing-board-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-4);
+}
+
+.board-meta-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.status-tag-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--pitch);
+  color: var(--pitch-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+}
+
+.status-tag-inline.offline-tag {
+  background: var(--wicket);
+  color: #fff;
+}
+
+.mini-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.live-dot {
+  background: #4ade80;
+}
+
+.landing-score-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .landing-score-grid {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.batting-team-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.landing-cta-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+@media (min-width: 768px) {
+  .landing-cta-col {
+    align-items: flex-end;
+  }
+}
+
+.landing-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  font-size: 0.95rem;
+}
+
+.cta-caption {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.cap-num {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--pitch);
+  margin-bottom: 2px;
+}
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+}
+
+@media (min-width: 900px) {
+  .schedule-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+.group-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.group-title {
+  border-bottom: none;
+  margin: 0;
+  padding: 0;
+}
+
+.group-count {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.match-row-info {
+  min-width: 0;
+}
+
+.match-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Sticky footer layout */
+.app-frame {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1 0 auto;
+}
+
+.site-footer {
+  border-top: 2px solid var(--ink);
+  background: var(--surface);
+  margin-top: var(--space-8);
+}
+
+.footer-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.footer-brand strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.footer-link {
+  color: var(--pitch);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-link:hover {
+  opacity: 0.8;
+}

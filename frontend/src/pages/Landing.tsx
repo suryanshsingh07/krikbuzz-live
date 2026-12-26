@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../components/Button.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
@@ -73,24 +74,30 @@ export function Landing({ onNavigate, onSocketStatus }: Props) {
     ? Math.max(0, 6 - demoBoard.currentOverBalls.filter((b) => b.legal).length)
     : 6;
 
-  function renderMatchGroup(title: string, items: PublicMatch[], showCountdown: boolean) {
+  function renderMatchGroup(title: string, items: PublicMatch[], showCountdown: boolean, accent?: 'live' | 'upcoming') {
     return (
       <div className="match-group">
-        <h2 className="section-title">{title}</h2>
+        <div className="group-header">
+          <h2 className="section-title group-title">{title}</h2>
+          <span className="group-count num">{items.length}</span>
+        </div>
         {items.length === 0 ? (
-          <EmptyState message={`No ${title.toLowerCase()} matches right now.`} />
+          <EmptyState message={`No ${title.toLowerCase()} matches scheduled.`} />
         ) : (
           items.map((m) => (
             <div key={m.id} className="match-row">
-              <div>
-                <div className="match-row-title">{m.title}</div>
+              <div className="match-row-info">
+                <div className="match-row-head">
+                  {accent === 'live' && <span className="mini-dot live-dot" aria-hidden="true" />}
+                  <span className="match-row-title">{m.title}</span>
+                </div>
                 <div className="match-row-meta">
                   {formatLocalDateTime(m.startsAt)} · {m.oversLimit} overs
                   {showCountdown ? ` · ${formatCountdown(m.startsAt, nowMs)}` : ''}
                 </div>
               </div>
-              <Button size="sm" onClick={() => onNavigate(`/match/${m.id}`)}>
-                Open
+              <Button size="sm" variant={accent === 'live' ? 'primary' : 'default'} onClick={() => onNavigate(`/match/${m.id}`)}>
+                {accent === 'live' ? 'Watch' : 'Open'}
               </Button>
             </div>
           ))
@@ -100,79 +107,122 @@ export function Landing({ onNavigate, onSocketStatus }: Props) {
   }
 
   return (
-    <main className="page">
+    <main className="page landing-page">
       {wakingUp && (
         <div className="banner info" role="status">
           <div>
             <strong>Server is waking up</strong>
-            <p>Hold on — loading the live scorebook.</p>
+            <p>Connecting to the live scorebook — this only takes a few seconds.</p>
           </div>
         </div>
       )}
 
-      {error && (
+      {error && demoBoard && (
         <ErrorState
-          title="Could not load live match"
-          message={error}
+          title="Live updates paused"
+          message="We're having trouble refreshing the latest ball. Showing the last known score."
           onRetry={() => void loadData()}
         />
       )}
 
-      {loading && !demoBoard ? (
-        <ScoreboardSkeleton />
-      ) : demoBoard ? (
-        <section className="scoreboard" aria-label="Featured live match">
-          <div className="score-meta">
-            <span className="match-label">{demoBoard.title}</span>
-            <span className="cycle-tag">
-              Innings {demoBoard.currentInnings} · Over {demoBoard.currentOver}
-            </span>
-          </div>
-
-          <div className="score-row">
-            <div className="score-big" aria-live="polite" aria-atomic="true">
-              {demoBoard.runs}/{demoBoard.wickets}
-            </div>
-            <div className="score-side">
-              <span className="score-overs">{demoBoard.overs} ov</span>
-              <span className="score-rr">
-                {demoBoard.battingTeam} · CRR {demoBoard.runRate.toFixed(2)}
+      <section className="landing-board" aria-label="Featured live match">
+        {loading && !demoBoard ? (
+          <ScoreboardSkeleton />
+        ) : demoBoard ? (
+          <>
+            <div className="landing-board-top">
+              <div className="board-meta-left">
+                <span className="status-tag-inline">
+                  <span className="mini-dot live-dot" aria-hidden="true" />
+                  LIVE T20
+                </span>
+                <span className="match-label">{demoBoard.title}</span>
+              </div>
+              <span className="cycle-tag">
+                Innings {demoBoard.currentInnings} · Loop {demoBoard.cycle}
               </span>
             </div>
-          </div>
 
-          <div className="over-strip" aria-label={`Over ${demoBoard.currentOver} balls`}>
-            <span className="over-strip-label">Over {demoBoard.currentOver}</span>
-            <div className="over-balls">
-              {demoBoard.currentOverBalls.map((chip) => (
-                <span key={chip.seq} className={`ball-stamp ${chip.kind}`}>
-                  {chip.label}
-                </span>
-              ))}
-              {Array.from({ length: emptySlots }).map((_, idx) => (
-                <span key={`empty-${idx}`} className="ball-stamp empty" aria-hidden="true" />
-              ))}
+            <div className="landing-score-grid">
+              <div>
+                <div className="batting-team-name">{demoBoard.battingTeam}</div>
+                <div className="score-row">
+                  <div className="score-big" aria-live="polite" aria-atomic="true">
+                    {demoBoard.runs}/{demoBoard.wickets}
+                  </div>
+                  <div className="score-side">
+                    <span className="score-overs">{demoBoard.overs} ov</span>
+                    <span className="score-rr">
+                      CRR {demoBoard.runRate.toFixed(2)}
+                      {demoBoard.requiredRate !== null ? ` · RRR ${demoBoard.requiredRate.toFixed(2)}` : ''}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="landing-cta-col">
+                <Button variant="primary" className="landing-cta" onClick={() => onNavigate('/match/demo')}>
+                  <span>Open live match</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Button>
+                <span className="cta-caption">No login needed to watch live.</span>
+              </div>
+            </div>
+
+            <div className="over-strip" aria-label={`Over ${demoBoard.currentOver} balls`}>
+              <span className="over-strip-label">Over {demoBoard.currentOver}</span>
+              <div className="over-balls">
+                {demoBoard.currentOverBalls.map((chip) => (
+                  <span key={chip.seq} className={`ball-stamp ${chip.kind}`}>
+                    {chip.label}
+                  </span>
+                ))}
+                {Array.from({ length: emptySlots }).map((_, idx) => (
+                  <span key={`empty-${idx}`} className="ball-stamp empty" aria-hidden="true" />
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="landing-offline-board">
+            <div className="landing-board-top">
+              <span className="status-tag-inline offline-tag">MATCH STANDBY</span>
+              <span className="match-label">Coastal Strikers vs Highland Rovers</span>
+            </div>
+            <div className="landing-score-grid">
+              <div>
+                <div className="score-big num">—/—</div>
+                <p className="panel-note" style={{ marginTop: 8, marginBottom: 0 }}>
+                  Live scorebook is temporarily unavailable. We&apos;ll resume automatically once connected.
+                </p>
+              </div>
+              <div className="landing-cta-col">
+                <div className="notfound-actions" style={{ marginTop: 0 }}>
+                  <Button onClick={() => void loadData()}>Retry</Button>
+                  <Button variant="primary" className="landing-cta" onClick={() => onNavigate('/match/demo')}>
+                    <span>Open live match</span>
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
+        )}
+      </section>
 
-          <div style={{ marginTop: 20 }}>
-            <Button variant="primary" onClick={() => onNavigate('/match/demo')}>
-              Open live match
-            </Button>
-          </div>
-        </section>
-      ) : null}
-
-      <section className="capabilities" aria-label="What you can do">
+      <section className="capabilities" aria-label="Match centre features">
         <div className="cap-item">
+          <span className="cap-num num">01</span>
           <strong>Predict the next over</strong>
           <span>Pick 0-5, 6-10, or 11+ before ball 1 and climb the live board.</span>
         </div>
         <div className="cap-item">
+          <span className="cap-num num">02</span>
           <strong>Chat with fans</strong>
-          <span>Realtime match room with fast moderation and rate limits.</span>
+          <span>Realtime match room with English, Hindi, and Hinglish moderation.</span>
         </div>
         <div className="cap-item">
+          <span className="cap-num num">03</span>
           <strong>Ask the match</strong>
           <span>Instant answers pulled strictly from the ball-by-ball scorebook.</span>
         </div>
@@ -182,11 +232,11 @@ export function Landing({ onNavigate, onSocketStatus }: Props) {
         {loading && !matches ? (
           <ListSkeleton rows={4} />
         ) : matches ? (
-          <>
-            {renderMatchGroup('Live', matches.live, false)}
-            {renderMatchGroup('Upcoming', matches.upcoming, true)}
+          <div className="schedule-grid">
+            {renderMatchGroup('Live', matches.live, false, 'live')}
+            {renderMatchGroup('Upcoming', matches.upcoming, true, 'upcoming')}
             {renderMatchGroup('Completed', matches.completed, false)}
-          </>
+          </div>
         ) : null}
       </section>
     </main>

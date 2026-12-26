@@ -354,8 +354,8 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
 
       {errorMsg && (
         <ErrorState
-          title="Match feed unavailable"
-          message={errorMsg}
+          title="Live feed is temporarily unavailable"
+          message="We'll keep retrying automatically. Your last known score stays on screen."
           onRetry={() => void loadSnapshot(matchId)}
         />
       )}

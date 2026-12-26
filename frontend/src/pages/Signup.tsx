@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button.tsx';
 import { ApiError, apiPost } from '../lib/api.ts';
@@ -12,6 +13,7 @@ export function Signup({ onAuth, onNavigate }: Props) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,68 +31,106 @@ export function Signup({ onAuth, onNavigate }: Props) {
       onAuth(res.user);
       onNavigate('/match/demo');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Signup failed.');
+      setError(err instanceof ApiError ? err.message : 'Signup failed. Check your connection.');
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main className="page auth-page">
-      <h1 className="section-title">Sign up</h1>
-      <p className="panel-note">Create a free fan account. You can always watch the score without logging in.</p>
+    <main className="auth-shell">
+      <div className="auth-card">
+        <div className="auth-card-head">
+          <span className="auth-kicker num">FREE FAN ACCOUNT</span>
+          <h1 className="auth-title">Create account</h1>
+          <p className="auth-sub">Join in seconds to make over predictions and chat during live matches.</p>
+        </div>
 
-      <form className="stack-form" onSubmit={(e) => void handleSubmit(e)}>
-        <label className="form-label">
-          Name
-          <input
-            className="field"
-            type="text"
-            required
-            maxLength={80}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoComplete="name"
-          />
-        </label>
-        <label className="form-label">
-          Email
-          <input
-            className="field"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-          />
-        </label>
-        <label className="form-label">
-          Password (8+ chars)
-          <input
-            className="field"
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-          />
-        </label>
-        <Button type="submit" variant="primary" loading={busy}>
-          Create account
-        </Button>
-      </form>
+        {error && (
+          <div className="auth-alert" role="alert">
+            {error}
+          </div>
+        )}
 
-      {error && (
-        <p className="msg-err" role="alert">
-          {error}
-        </p>
-      )}
+        <form className="auth-stack" onSubmit={(e) => void handleSubmit(e)}>
+          <div className="input-group">
+            <label className="form-label" htmlFor="signup-name">
+              Display name
+            </label>
+            <input
+              id="signup-name"
+              className="auth-input"
+              type="text"
+              placeholder="Aarav Sharma"
+              required
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
+            />
+          </div>
 
-      <p className="panel-note" style={{ marginTop: 16 }}>
-        Already registered?{' '}
-        <button type="button" className="link-btn" onClick={() => onNavigate('/login')}>
-          Log in
+          <div className="input-group">
+            <label className="form-label" htmlFor="signup-email">
+              Email address
+            </label>
+            <input
+              id="signup-email"
+              className="auth-input"
+              type="email"
+              placeholder="fan@example.com"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+            />
+          </div>
+
+          <div className="input-group">
+            <label className="form-label" htmlFor="signup-password">
+              Password
+            </label>
+            <div className="password-wrap">
+              <input
+                id="signup-password"
+                className="auth-input password-input"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="At least 8 characters"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
+              />
+              <button
+                type="button"
+                className="pw-toggle"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            <span className="input-hint">Minimum 8 characters.</span>
+          </div>
+
+          <Button type="submit" variant="primary" className="auth-submit" loading={busy}>
+            Create account
+          </Button>
+        </form>
+
+        <div className="auth-footer">
+          <span>Already registered?</span>
+          <button type="button" className="link-btn" onClick={() => onNavigate('/login')}>
+            Log in
+          </button>
+        </div>
+      </div>
+
+      <p className="auth-note">
+        You can always watch live scores without an account.{' '}
+        <button type="button" className="link-btn" onClick={() => onNavigate('/match/demo')}>
+          Open live match
         </button>
       </p>
     </main>

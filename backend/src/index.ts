@@ -99,8 +99,8 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  server.listen(config.PORT, () => {
-    console.log(`[server] Krikbuzz Live listening on http://localhost:${config.PORT} (WS at /ws)`);
+  server.listen(config.PORT, '0.0.0.0', () => {
+    console.log(`[server] Krikbuzz Live listening on http://0.0.0.0:${config.PORT} (WS at /ws)`);
     if (dbReady) {
       startScheduler();
       startSimulator();

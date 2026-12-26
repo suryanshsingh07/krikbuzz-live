@@ -27,9 +27,26 @@ export function createApp(): express.Express {
     })
   );
   app.use(compression());
+  const allowedOrigins = config.CORS_ORIGIN.split(',')
+    .map((s) => s.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
   app.use(
     cors({
-      origin: config.NODE_ENV === 'production' ? config.CORS_ORIGIN.split(',').map((s) => s.trim()) : true,
+      origin: (origin, callback) => {
+        if (config.NODE_ENV !== 'production' || !origin) {
+          callback(null, true);
+          return;
+        }
+        const normalized = origin.replace(/\/$/, '');
+        if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error(`Origin ${origin} not allowed by CORS`));
+      },
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
       credentials: false,
     })
   );
@@ -59,6 +76,15 @@ export function createApp(): express.Express {
     app.use(express.static(frontendDist));
     app.get('*', (_req, res) => {
       res.sendFile(indexHtml);
+    });
+  } else {
+    app.get('/', (_req, res) => {
+      res.status(200).json({
+        service: 'krikbuzz-live-api',
+        status: 'ok',
+        health: '/api/health',
+        ws: '/ws?matchId=demo&since=0',
+      });
     });
   }
 

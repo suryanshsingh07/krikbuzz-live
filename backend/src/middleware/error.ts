@@ -54,9 +54,10 @@ export function errorHandler(
       return;
     }
     if (pgCode === 'ECONNREFUSED') {
+      console.error('[db] connection refused — check DATABASE_URL / PostgreSQL service');
       res.status(503).json({
-        error: 'Database is unavailable. Start PostgreSQL or check DATABASE_URL in backend/.env.',
-        code: 'DB_UNAVAILABLE',
+        error: 'Live match service is temporarily unavailable. Please try again shortly.',
+        code: 'SERVICE_UNAVAILABLE',
       });
       return;
     }

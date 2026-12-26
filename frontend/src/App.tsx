@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Footer } from './components/Footer.tsx';
 import { Header } from './components/Header.tsx';
 import { clearAuth, getStoredUser, type AuthUser } from './lib/auth.ts';
 import type { SocketStatus } from './lib/socket.ts';
@@ -69,7 +70,7 @@ export default function App() {
   }
 
   return (
-    <>
+    <div className="app-frame">
       <Header
         user={user}
         socketStatus={showSocketBadge ? socketStatus : undefined}
@@ -78,7 +79,8 @@ export default function App() {
         onNavigate={navigate}
         onLogout={handleLogout}
       />
-      {view}
-    </>
+      <div className="app-main">{view}</div>
+      <Footer />
+    </div>
   );
 }
