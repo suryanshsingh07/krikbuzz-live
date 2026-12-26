@@ -69,6 +69,22 @@ export interface OverBallChip {
   legal: boolean;
 }
 
+export interface InningsScore {
+  innings: 1 | 2;
+  battingTeam: string;
+  bowlingTeam: string;
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  overs: string;
+  runRate: number;
+  fours: number;
+  sixes: number;
+  completed: boolean;
+  batters: BatterStats[];
+  bowlers: BowlerStats[];
+}
+
 export interface Scoreboard {
   matchId: string;
   title: string;
@@ -121,6 +137,8 @@ export interface Scoreboard {
     over: number;
   };
   result: string | null;
+  innings1?: InningsScore;
+  innings2?: InningsScore | null;
 }
 
 export interface MatchDetailResponse {

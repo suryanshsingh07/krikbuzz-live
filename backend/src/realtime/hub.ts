@@ -56,6 +56,19 @@ function parseConnectionParams(rawUrl: string | undefined): { matchId: string; s
   }
 }
 
+let activeMetricsGetter: (() => HubMetrics) | null = null;
+
+export function getActiveHubMetrics(): HubMetrics {
+  if (activeMetricsGetter) return activeMetricsGetter();
+  return {
+    connectedClients: 0,
+    clientsByMatch: {},
+    broadcastCount: 0,
+    slowDisconnects: 0,
+    errorCount: 0,
+  };
+}
+
 export function attachRealtimeHub(server: http.Server, opts?: AttachHubOptions): RealtimeHub {
   const fetchMissed = opts?.fetchMissedBalls ?? getBallsSince;
   const heartbeatMs = opts?.heartbeatMs ?? HEARTBEAT_INTERVAL_MS;
@@ -198,6 +211,24 @@ export function attachRealtimeHub(server: http.Server, opts?: AttachHubOptions):
     clearInterval(heartbeat);
   });
 
+  const getMetrics = (): HubMetrics => {
+    const clientsByMatch: Record<string, number> = {};
+    let connectedClients = 0;
+    for (const [matchId, set] of matchClients.entries()) {
+      clientsByMatch[matchId] = set.size;
+      connectedClients += set.size;
+    }
+    return {
+      connectedClients,
+      clientsByMatch,
+      broadcastCount,
+      slowDisconnects,
+      errorCount,
+    };
+  };
+
+  activeMetricsGetter = getMetrics;
+
   return {
     wss,
     async publishBall(matchId: string, ball: BallRecord): Promise<void> {
@@ -209,22 +240,9 @@ export function attachRealtimeHub(server: http.Server, opts?: AttachHubOptions):
       const serialized = JSON.stringify(event);
       await getPubSub().publish(matchChannel(matchId), serialized);
     },
-    getMetrics(): HubMetrics {
-      const clientsByMatch: Record<string, number> = {};
-      let connectedClients = 0;
-      for (const [matchId, set] of matchClients.entries()) {
-        clientsByMatch[matchId] = set.size;
-        connectedClients += set.size;
-      }
-      return {
-        connectedClients,
-        clientsByMatch,
-        broadcastCount,
-        slowDisconnects,
-        errorCount,
-      };
-    },
+    getMetrics,
     async close(): Promise<void> {
+      if (activeMetricsGetter === getMetrics) activeMetricsGetter = null;
       clearInterval(heartbeat);
       for (const unsub of matchUnsubs.values()) unsub();
       matchUnsubs.clear();

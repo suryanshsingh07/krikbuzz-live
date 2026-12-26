@@ -8,6 +8,8 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler, notFoundApiHandler } from './middleware/error.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { adminRouter } from './modules/admin/admin.routes.js';
+import { askRouter } from './modules/ask/ask.routes.js';
 import { chatRouter } from './modules/chat/chat.routes.js';
 import { matchesRouter } from './modules/matches/matches.routes.js';
 import { predictionsRouter } from './modules/predictions/predictions.routes.js';
@@ -39,9 +41,11 @@ export function createApp(): express.Express {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/admin', adminRouter);
   app.use('/api/matches', matchesRouter);
   app.use('/api/matches/:id', predictionsRouter);
   app.use('/api/matches/:id', chatRouter);
+  app.use('/api/matches/:id', askRouter);
 
   // Unknown API routes always return JSON 404
   app.use('/api', notFoundApiHandler);

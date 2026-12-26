@@ -5,6 +5,10 @@ import { closeDb, hasDatabaseConfig, runMigrations } from './db/client.js';
 import { runSeed } from './db/seed.js';
 import { startScheduler, stopScheduler } from './engine/scheduler.js';
 import { onBallEmitted, startSimulator, stopSimulator } from './engine/simulator.js';
+import { attachCommentaryForBall } from './ai/commentary.js';
+import { generateInningsSummary } from './ai/summary.js';
+import { query } from './db/client.js';
+import { mapBallRow } from './engine/simulator.js';
 import {
   maybeScoreAfterBall,
   scheduleLeaderboardBroadcast,
@@ -34,8 +38,20 @@ async function bootstrap(): Promise<void> {
   const hub = attachRealtimeHub(server);
 
   // Wire simulator output into the pub/sub hub AFTER DB commit.
-  const unsubscribeBall = onBallEmitted(async (ball, _scoreboard, meta) => {
+  const unsubscribeBall = onBallEmitted(async (ball, scoreboard, meta) => {
     await hub.publishBall(ball.matchId, ball);
+
+    // Attach commentary asynchronously AFTER the ball broadcast (never blocks fan-out).
+    void attachCommentaryForBall(ball, meta.upcomingWindow)
+      .then((comm) =>
+        hub.publishMatchEvent(ball.matchId, {
+          type: 'commentary',
+          seq: ball.seq,
+          text: comm.text,
+          provider: comm.provider,
+        })
+      )
+      .catch((err) => console.error('[commentary] failed:', err));
 
     // Score completed/truncated overs asynchronously outside the ball broadcast path.
     void maybeScoreAfterBall(ball, meta.inningsEnded)
@@ -47,6 +63,31 @@ async function bootstrap(): Promise<void> {
         }
       })
       .catch((err) => console.error('[predictions] scoring failed:', err));
+
+    // Generate factual innings summary at innings end (or match end).
+    if (meta.inningsEnded || meta.matchEnded) {
+      const targetInnings: 1 | 2 = meta.inningsEnded ? 1 : 2;
+      void query(
+        `SELECT * FROM balls WHERE match_id = $1 AND cycle = $2 AND innings = $3 ORDER BY seq ASC`,
+        [ball.matchId, ball.cycle, targetInnings]
+      )
+        .then((res) =>
+          generateInningsSummary(
+            ball.matchId,
+            ball.cycle,
+            targetInnings,
+            scoreboard,
+            res.rows.map((r) => mapBallRow(r as Parameters<typeof mapBallRow>[0]))
+          )
+        )
+        .then((summary) => {
+          if (summary) {
+            return hub.publishMatchEvent(ball.matchId, { type: 'summary', summary });
+          }
+          return undefined;
+        })
+        .catch((err) => console.error('[summary] failed:', err));
+    }
   });
 
   server.listen(config.PORT, () => {

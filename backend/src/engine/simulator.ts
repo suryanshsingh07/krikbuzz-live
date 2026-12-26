@@ -1,13 +1,18 @@
 import { config } from '../config.js';
 import { query, withTransaction } from '../db/client.js';
 import { AppError } from '../middleware/error.js';
-import { getMatchScript, type BallRecord, type ExtrasType } from './script.js';
+import { getMatchScript, type BallRecord, type ExtrasType, type ScriptedDelivery } from './script.js';
 import { deriveScoreboard, type Scoreboard } from './scoreboard.js';
 
 export type BallListener = (
   ball: BallRecord,
   scoreboard: Scoreboard,
-  meta: { cycleStarted: boolean; inningsEnded: boolean; matchEnded: boolean }
+  meta: {
+    cycleStarted: boolean;
+    inningsEnded: boolean;
+    matchEnded: boolean;
+    upcomingWindow: ScriptedDelivery[];
+  }
 ) => void | Promise<void>;
 
 interface MatchRow {
@@ -73,6 +78,7 @@ export interface EmitResult {
   cycleStarted: boolean;
   inningsEnded: boolean;
   matchEnded: boolean;
+  upcomingWindow: ScriptedDelivery[];
 }
 
 const listeners = new Set<BallListener>();
@@ -207,7 +213,8 @@ export async function emitNextBall(matchId: string): Promise<EmitResult> {
       oversLimit: match.overs_limit,
     });
 
-    return { ball, scoreboard, cycleStarted, inningsEnded, matchEnded };
+    const upcomingWindow = script.slice(scriptIndex + 1, scriptIndex + 21);
+    return { ball, scoreboard, cycleStarted, inningsEnded, matchEnded, upcomingWindow };
   });
 
   // Broadcast / notify ONLY after the DB transaction has committed.
@@ -217,6 +224,7 @@ export async function emitNextBall(matchId: string): Promise<EmitResult> {
         cycleStarted: result.cycleStarted,
         inningsEnded: result.inningsEnded,
         matchEnded: result.matchEnded,
+        upcomingWindow: result.upcomingWindow,
       });
     } catch (err) {
       console.error('[simulator] listener error:', err);

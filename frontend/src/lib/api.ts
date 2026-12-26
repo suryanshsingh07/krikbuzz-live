@@ -42,3 +42,28 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
   }
   return data as T;
 }
+
+export async function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'PATCH',
+    headers: buildHeaders(true),
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+  if (!res.ok) {
+    throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`, data.code);
+  }
+  return data as T;
+}
+
+export async function apiDelete<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'DELETE',
+    headers: buildHeaders(false),
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+  if (!res.ok) {
+    throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`, data.code);
+  }
+  return data as T;
+}
