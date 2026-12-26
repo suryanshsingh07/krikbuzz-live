@@ -68,7 +68,7 @@ export function ChatPanel({ matchId, messages, user, onRequestAuth }: Props) {
   }
 
   return (
-    <section aria-label="Match chat">
+    <section className="chat-panel-shell" aria-label="Match chat">
       <h2 className="section-title">Fan Chat</h2>
 
       <ol className="chat-list" ref={listRef}>

@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button.tsx';
 import { MascotGuide } from '../components/MascotGuide.tsx';
@@ -54,6 +54,20 @@ export function Signup({ onAuth, onNavigate }: Props) {
 
   return (
     <main className="auth-shell">
+      <button
+        type="button"
+        className="auth-back-btn"
+        onClick={() => {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            onNavigate('/');
+          }
+        }}
+      >
+        <ArrowLeft size={16} />
+        <span>Back</span>
+      </button>
       <div className="auth-card-wrap">
         <MascotGuide message={mascotMsg} mood={mascotMood} pose="lying" />
         <div className="auth-card">

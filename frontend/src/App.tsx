@@ -1,16 +1,22 @@
+import { Bug } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BugReportModal } from './components/BugReportModal.tsx';
+import { FeedbackModal } from './components/FeedbackModal.tsx';
 import { Footer } from './components/Footer.tsx';
 import { Header } from './components/Header.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { clearAuth, getStoredUser, type AuthUser } from './lib/auth.ts';
 import type { SocketStatus } from './lib/socket.ts';
 import { Admin } from './pages/Admin.tsx';
+import { AskPage } from './pages/AskPage.tsx';
+import { CommunityChat } from './pages/CommunityChat.tsx';
+import { History } from './pages/History.tsx';
 import { Landing } from './pages/Landing.tsx';
 import { Login } from './pages/Login.tsx';
 import { Match } from './pages/Match.tsx';
 import { NotFound } from './pages/NotFound.tsx';
 import { Profile } from './pages/Profile.tsx';
+import { ResetPassword } from './pages/ResetPassword.tsx';
 import { Signup } from './pages/Signup.tsx';
 
 export default function App() {
@@ -18,7 +24,11 @@ export default function App() {
   const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
   const [socketStatus, setSocketStatus] = useState<SocketStatus>('connecting');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    () => localStorage.getItem('krikbuzz-sidebar-collapsed') === '1'
+  );
   const [bugModalOpen, setBugModalOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('krikbuzz-theme');
     if (saved === 'light' || saved === 'dark') return saved;
@@ -33,6 +43,10 @@ export default function App() {
       favicon.href = theme === 'dark' ? '/favicon-dark.png' : '/favicon.png';
     }
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('krikbuzz-sidebar-collapsed', sidebarCollapsed ? '1' : '0');
+  }, [sidebarCollapsed]);
 
   useEffect(() => {
     const onPop = () => setPath(window.location.pathname || '/');
@@ -72,8 +86,16 @@ export default function App() {
         onNavigate={navigate}
       />
     );
+  } else if (path === '/history') {
+    view = <History onNavigate={navigate} />;
+  } else if (path === '/ask') {
+    view = <AskPage />;
+  } else if (path.startsWith('/chat')) {
+    view = <CommunityChat user={user} onNavigate={navigate} />;
   } else if (path === '/login') {
     view = <Login onAuth={setUser} onNavigate={navigate} />;
+  } else if (path.startsWith('/reset-password')) {
+    view = <ResetPassword onNavigate={navigate} />;
   } else if (path === '/signup') {
     view = <Signup onAuth={setUser} onNavigate={navigate} />;
   } else if (path === '/profile') {
@@ -83,6 +105,7 @@ export default function App() {
         onUserUpdated={setUser}
         onNavigate={navigate}
         onOpenBugReport={() => setBugModalOpen(true)}
+        onLogout={handleLogout}
       />
     );
   } else if (path === '/admin') {
@@ -96,10 +119,12 @@ export default function App() {
           user={user}
           currentPath={path}
           open={sidebarOpen}
+          collapsed={sidebarCollapsed}
           theme={theme}
           onClose={() => setSidebarOpen(false)}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onNavigate={navigate}
-          onOpenBugReport={() => setBugModalOpen(true)}
+          onOpenFeedback={() => setFeedbackOpen(true)}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
           onLogout={handleLogout}
         />
@@ -114,11 +139,24 @@ export default function App() {
           onNavigate={navigate}
           onLogout={handleLogout}
           onOpenBugReport={() => setBugModalOpen(true)}
+          onOpenFeedback={() => setFeedbackOpen(true)}
         />
         <div className="app-main">{view}</div>
         <Footer theme={theme} />
       </div>
+
+      <button
+        type="button"
+        className="bug-fab"
+        onClick={() => setBugModalOpen(true)}
+        aria-label="Report a bug"
+        title="Report a bug"
+      >
+        <Bug size={20} strokeWidth={2.2} />
+      </button>
+
       <BugReportModal open={bugModalOpen} onClose={() => setBugModalOpen(false)} />
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 }

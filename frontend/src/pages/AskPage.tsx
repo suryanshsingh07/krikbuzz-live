@@ -43,8 +43,8 @@ export function AskPage() {
         )}
       </div>
 
-      <div className="profile-card">
-        <AskPanel matchId={selectedId} />
+      <div className="ask-page-card">
+        <AskPanel matchId={selectedId} fullHeight />
       </div>
     </main>
   );

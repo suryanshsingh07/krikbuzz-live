@@ -80,7 +80,7 @@ function MiniKLogo({ x, y, scale = 1 }: { x: number; y: number; scale?: number }
   );
 }
 
-/** Reusable glossy 3D anime eye pair (both eyes open & expressive!). */
+/** Reusable glossy 3D anime **/
 function OpenEyes({
   leftX,
   rightX,

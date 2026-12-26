@@ -1,4 +1,21 @@
-import { Bug, Home, LogIn, LogOut, Menu, Moon, Radio, Shield, Sun, User, UserPlus, X } from 'lucide-react';
+import {
+  Bug,
+  History,
+  Home,
+  LogIn,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Moon,
+  Radio,
+  Shield,
+  Sparkles,
+  Sun,
+  User,
+  Users,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { AuthUser } from '../lib/auth.ts';
 import type { SocketStatus } from '../lib/socket.ts';
@@ -14,6 +31,7 @@ interface Props {
   onNavigate: (path: string) => void;
   onLogout: () => void;
   onOpenBugReport: () => void;
+  onOpenFeedback: () => void;
 }
 
 export function Header({
@@ -25,6 +43,7 @@ export function Header({
   onNavigate,
   onLogout,
   onOpenBugReport,
+  onOpenFeedback,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const isStaff = user && (user.role === 'admin' || user.role === 'superadmin');
@@ -126,6 +145,41 @@ export function Header({
               <Radio size={18} />
               <span>Demo Match Room</span>
             </button>
+            <button
+              type="button"
+              className={`mobile-menu-item ${currentPath === '/history' ? 'active' : ''}`}
+              onClick={() => go('/history')}
+            >
+              <History size={18} />
+              <span>Previous Matches</span>
+            </button>
+            <button
+              type="button"
+              className={`mobile-menu-item ${currentPath === '/ask' ? 'active' : ''}`}
+              onClick={() => go('/ask')}
+            >
+              <Sparkles size={18} />
+              <span>Ask AI</span>
+            </button>
+            <button
+              type="button"
+              className={`mobile-menu-item ${currentPath.startsWith('/chat') ? 'active' : ''}`}
+              onClick={() => go('/chat')}
+            >
+              <Users size={18} />
+              <span>Fan Chat & Groups</span>
+            </button>
+            <button
+              type="button"
+              className="mobile-menu-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenFeedback();
+              }}
+            >
+              <MessageSquare size={18} />
+              <span>Feedback & Ideas</span>
+            </button>
 
             <div className="mobile-menu-divider" />
 
@@ -169,7 +223,7 @@ export function Header({
                   }}
                 >
                   <LogOut size={18} />
-                  <span>Sign out</span>
+                  <span>Log out</span>
                 </button>
               </>
             ) : (

@@ -1,20 +1,20 @@
+import { ChevronLeft, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { ErrorState } from '../components/ErrorState.tsx';
 import { KLoader } from '../components/KLoader.tsx';
 import { MatchReactions } from '../components/MatchReactions.tsx';
-import { AskPanel } from '../features/ask/AskPanel.tsx';
 import { ChatPanel, type ChatMessage } from '../features/chat/ChatPanel.tsx';
 import { LeaderboardPanel, type LeaderboardData } from '../features/leaderboard/LeaderboardPanel.tsx';
 import { PredictionsPanel } from '../features/predictions/PredictionsPanel.tsx';
-import { ApiError, apiGet } from '../lib/api.ts';
+import { ApiError, apiGet, apiPost } from '../lib/api.ts';
 import type { AuthUser } from '../lib/auth.ts';
 import { MatchSocketClient, type SocketStatus } from '../lib/socket.ts';
 import type { BallRecord, InningsScore, MatchDetailResponse, Scoreboard } from '../lib/types.ts';
 import { NotFound } from './NotFound.tsx';
 
-type TabKey = 'live' | 'predict' | 'chat' | 'ask' | 'table';
+type TabKey = 'live' | 'predict' | 'chat' | 'table';
 
 interface MyPrediction {
   innings: number;
@@ -124,6 +124,12 @@ function renderInningsTable(inn: InningsScore) {
 
 export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate }: Props) {
   const [tab, setTab] = useState<TabKey>('live');
+  const [chatOpen, setChatOpen] = useState(false);
+  const [popupRoom, setPopupRoom] = useState<string>('match'); // 'match' | 'global' | 'group:<CODE>'
+  const [popupGroups, setPopupGroups] = useState<Array<{ code: string; name: string }>>([]);
+  const [popupMessages, setPopupMessages] = useState<Array<{ id: string; userName: string; text: string; createdAt: string }>>([]);
+  const [popupText, setPopupText] = useState('');
+  const [popupSending, setPopupSending] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -144,6 +150,69 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
   wicketAlertsRef.current = wicketAlerts;
 
   const canNotify = typeof window !== 'undefined' && 'Notification' in window;
+
+  useEffect(() => {
+    if (!chatOpen || !user) return;
+    void apiGet<{ groups: Array<{ code: string; name: string }> }>('/api/chat/groups')
+      .then((res) => setPopupGroups(res.groups))
+      .catch(() => undefined);
+  }, [chatOpen, user]);
+
+  useEffect(() => {
+    if (!chatOpen || popupRoom === 'match') return;
+    let active = true;
+    const fetchRoom = async () => {
+      try {
+        if (popupRoom === 'global') {
+          const res = await apiGet<{ messages: Array<{ id: string; userName: string; text: string; createdAt: string }> }>('/api/chat/global');
+          if (active) setPopupMessages(res.messages);
+        } else if (popupRoom.startsWith('group:')) {
+          const code = popupRoom.slice(6);
+          const res = await apiGet<{ messages: Array<{ id: string; userName: string; text: string; createdAt: string }> }>(
+            `/api/chat/groups/${encodeURIComponent(code)}`
+          );
+          if (active) setPopupMessages(res.messages);
+        }
+      } catch {
+        // Ignore transient poll errors.
+      }
+    };
+    void fetchRoom();
+    const timer = window.setInterval(() => void fetchRoom(), 2500);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [chatOpen, popupRoom]);
+
+  async function handlePopupSend(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) {
+      onNavigate('/login');
+      return;
+    }
+    const trimmed = popupText.trim();
+    if (!trimmed) return;
+    setPopupSending(true);
+    try {
+      const endpoint =
+        popupRoom === 'global'
+          ? '/api/chat/global'
+          : `/api/chat/groups/${encodeURIComponent(popupRoom.slice(6))}/messages`;
+      const res = await apiPost<{ message: { id: string; userName: string; text: string; createdAt: string } }>(
+        endpoint,
+        { text: trimmed }
+      );
+      setPopupMessages((prev) =>
+        prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
+      );
+      setPopupText('');
+    } catch {
+      // Errors handled silently or user can open full /chat page.
+    } finally {
+      setPopupSending(false);
+    }
+  }
 
   async function toggleWicketAlerts() {
     if (!canNotify) return;
@@ -331,7 +400,6 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
     { key: 'live', label: 'Live' },
     { key: 'predict', label: 'Predict' },
     { key: 'chat', label: 'Chat' },
-    { key: 'ask', label: 'Ask' },
     { key: 'table', label: 'Table' },
   ];
 
@@ -563,17 +631,14 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
             <LeaderboardPanel data={leaderboard} />
           </div>
 
-          <div className="chat-block features-grid">
-            <div className={`tab-panel ${tab === 'chat' ? 'show-mobile' : ''}`}>
+          <div className="chat-block">
+            <div className={`tab-panel ${tab === 'chat' ? 'show-mobile' : 'hide-desktop'}`}>
               <ChatPanel
                 matchId={matchId}
                 messages={chatMessages}
                 user={user}
                 onRequestAuth={() => onNavigate('/login')}
               />
-            </div>
-            <div className={`tab-panel ${tab === 'ask' ? 'show-mobile' : ''}`}>
-              <AskPanel matchId={matchId} />
             </div>
           </div>
 
@@ -588,6 +653,129 @@ export function Match({ matchId, user, socketStatus, onSocketStatus, onNavigate 
               <EmptyState message="Full scorecard fills in once the first ball is bowled." />
             )}
           </div>
+
+          {/* Right-edge yellow slide-out Fan Chat trigger */}
+          {!chatOpen && (
+            <button
+              type="button"
+              className="chat-drawer-tab"
+              onClick={() => setChatOpen(true)}
+              aria-label="Open live fan chat"
+            >
+              <ChevronLeft size={16} strokeWidth={2.8} />
+              <span className="chat-drawer-label">
+                <span>Live</span>
+                <span>Chat</span>
+              </span>
+              {chatMessages.length > 0 && (
+                <span className="chat-drawer-count num">{chatMessages.length}</span>
+              )}
+            </button>
+          )}
+
+          {/* Slide-out Fan Chat drawer (no page-dimming backdrop) */}
+          <aside
+            className={`chat-drawer ${chatOpen ? 'chat-drawer-open' : ''}`}
+            aria-label="Live fan chat drawer"
+          >
+            <div className="chat-drawer-head">
+              <strong>Live Fan Chat</strong>
+              <button
+                type="button"
+                className="toast-close"
+                onClick={() => setChatOpen(false)}
+                aria-label="Close fan chat"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="chat-popup-switcher">
+              <select
+                className="auth-input"
+                style={{ minHeight: 32, fontSize: '0.8rem', padding: '0 8px', flex: 1 }}
+                value={popupRoom}
+                onChange={(e) => {
+                  setPopupRoom(e.target.value);
+                  setPopupMessages([]);
+                }}
+                aria-label="Switch chat room"
+              >
+                <option value="match">This Match</option>
+                <option value="global">Global Chat</option>
+                {popupGroups.map((g) => (
+                  <option key={g.code} value={`group:${g.code}`}>
+                    Group: {g.name} ({g.code})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="link-btn"
+                style={{ fontSize: '0.76rem', whiteSpace: 'nowrap' }}
+                onClick={() => {
+                  setChatOpen(false);
+                  onNavigate(
+                    popupRoom.startsWith('group:')
+                      ? `/chat?code=${encodeURIComponent(popupRoom.slice(6))}`
+                      : '/chat'
+                  );
+                }}
+              >
+                Manage
+              </button>
+            </div>
+            <div className="chat-drawer-body">
+              {popupRoom === 'match' ? (
+                <ChatPanel
+                  matchId={matchId}
+                  messages={chatMessages}
+                  user={user}
+                  onRequestAuth={() => onNavigate('/login')}
+                />
+              ) : (
+                <section className="chat-panel-shell">
+                  <ol className="chat-list">
+                    {popupMessages.length === 0 ? (
+                      <li className="empty-note">No messages yet.</li>
+                    ) : (
+                      popupMessages.map((msg) => (
+                        <li key={msg.id} className="chat-item">
+                          <div className="chat-head">
+                            <strong>{msg.userName}</strong>
+                            <span className="chat-time">
+                              {new Date(msg.createdAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                          <p className="chat-text">{msg.text}</p>
+                        </li>
+                      ))
+                    )}
+                  </ol>
+                  <form className="chat-form" onSubmit={(e) => void handlePopupSend(e)}>
+                    <input
+                      className="field"
+                      type="text"
+                      maxLength={300}
+                      placeholder={user ? 'Write a message...' : 'Sign in to chat'}
+                      value={popupText}
+                      onChange={(e) => setPopupText(e.target.value)}
+                      disabled={popupSending}
+                    />
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={popupSending || (Boolean(user) && !popupText.trim())}
+                    >
+                      {popupSending ? '...' : 'Send'}
+                    </button>
+                  </form>
+                </section>
+              )}
+            </div>
+          </aside>
         </>
       ) : null}
     </main>

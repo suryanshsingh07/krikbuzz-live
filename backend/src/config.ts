@@ -49,6 +49,14 @@ const envSchema = z.object({
 
   // Optional real-world live cricket API (https://cricketdata.org / CricAPI free key)
   CRICKET_API_KEY: z.string().default(''),
+
+  // Optional SMTP settings for one-time password reset emails
+  FRONTEND_URL: z.string().default('http://localhost:5173'),
+  SMTP_HOST: z.string().default(''),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
+  SMTP_FROM: z.string().default(''),
 });
 
 // Normalize empty strings for optional email/password fields to undefined

@@ -6,8 +6,6 @@
   <img src="./frontend/public/logo-light.png" alt="Krikbuzz Live Logo" width="320" />
 </picture>
 
-# Krikbuzz Live
-
 **Real-Time, Mobile-First Cricket Match Centre with Grounded AI**
 
 Live ball-by-ball WebSocket updates · Gap-free reconnect replay · Over predictions & live leaderboard · Moderated fan chat · Zero-hallucination AI commentary, Ask the Match & innings summaries · Real-world cricket scores · Multi-instance Redis scaling
@@ -15,7 +13,6 @@ Live ball-by-ball WebSocket updates · Gap-free reconnect replay · Over predict
 <p>
   <a href="https://krikbuzz-cricket-live.vercel.app/"><img src="https://img.shields.io/badge/Live_App-Vercel-0F4D3A?style=for-the-badge&logo=vercel&logoColor=white" alt="Live App on Vercel" /></a>
   <a href="https://krikbuzz-live-5zci.onrender.com/api/health"><img src="https://img.shields.io/badge/API-Render-46E3B7?style=for-the-badge&logo=render&logoColor=171A18" alt="Backend API on Render" /></a>
-  <a href="https://github.com/suryanshsingh07/krikbuzz-live"><img src="https://img.shields.io/badge/Source-GitHub-171A18?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository" /></a>
   <a href="https://suryanshsingh.vercel.app"><img src="https://img.shields.io/badge/Author-Suryansh_Singh-B3261E?style=for-the-badge" alt="Built by Suryansh Singh" /></a>
 </p>
 
@@ -100,7 +97,7 @@ flowchart TB
 
 | Resource | URL / Details |
 | --- | --- |
-| **Frontend (Vercel)** | [https://krikbuzz-cricket-live.vercel.app/](https://krikbuzz-cricket-live.vercel.app/) |
+| **Frontend (Vercel)** | [https://krikbuzz-cricket-live.vercel.app](https://krikbuzz-cricket-live.vercel.app) |
 | **Backend API (Render)** | [https://krikbuzz-live-5zci.onrender.com](https://krikbuzz-live-5zci.onrender.com) |
 | **WebSocket Endpoint** | `wss://krikbuzz-live-5zci.onrender.com/ws?matchId=demo&since=0` |
 | **Health Check** | [https://krikbuzz-live-5zci.onrender.com/api/health](https://krikbuzz-live-5zci.onrender.com/api/health) → `{ "status": "ok" }` |
@@ -1126,7 +1123,6 @@ flowchart LR
 
 <p>
   <a href="https://suryanshsingh.vercel.app"><strong>Portfolio</strong></a> ·
-  <a href="https://github.com/suryanshsingh07"><strong>GitHub</strong></a> ·
   <a href="https://krikbuzz-cricket-live.vercel.app/"><strong>Live App</strong></a> ·
   <a href="https://krikbuzz-live-5zci.onrender.com/api/health"><strong>API Health</strong></a>
 </p>

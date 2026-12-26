@@ -128,7 +128,7 @@ export function BugReportModal({ open, onClose }: Props) {
           <div className="notfound-actions" style={{ marginTop: 0, justifyContent: 'flex-end' }}>
             <Button onClick={onClose}>Cancel</Button>
             <Button type="submit" variant="primary" loading={submitting}>
-              Send to superadmin
+              Report Bug
             </Button>
           </div>
         </form>

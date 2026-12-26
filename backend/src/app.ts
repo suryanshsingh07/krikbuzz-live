@@ -14,7 +14,7 @@ import { validateBody } from './middleware/validate.js';
 import { adminRouter, createBugReportSchema } from './modules/admin/admin.routes.js';
 import { createBugReport } from './modules/admin/admin.service.js';
 import { askRouter } from './modules/ask/ask.routes.js';
-import { chatRouter } from './modules/chat/chat.routes.js';
+import { chatRouter, communityChatRouter } from './modules/chat/chat.routes.js';
 import { matchesRouter } from './modules/matches/matches.routes.js';
 import { predictionsRouter } from './modules/predictions/predictions.routes.js';
 
@@ -85,6 +85,7 @@ export function createApp(): express.Express {
 
   app.use('/api/auth', authRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/chat', communityChatRouter);
   app.use('/api/matches', matchesRouter);
   app.use('/api/matches/:id', predictionsRouter);
   app.use('/api/matches/:id', chatRouter);
